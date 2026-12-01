@@ -18,6 +18,9 @@ use App\Livewire\Opportunities\Form as OpportunityForm;
 use App\Livewire\Opportunities\Index as OpportunityIndex;
 use App\Livewire\Opportunities\Show as OpportunityShow;
 use App\Livewire\Pipeline\Index as PipelineIndex;
+use App\Livewire\Properties\Form as PropertyForm;
+use App\Livewire\Properties\Index as PropertyIndex;
+use App\Livewire\Properties\Show as PropertyShow;
 use App\Livewire\Roles\Matrix;
 use App\Livewire\Settings\Index as SettingsIndex;
 use App\Livewire\Settings\Meta as MetaSettings;
@@ -56,6 +59,11 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::get('/agents/{record}/edit', AgentForm::class)->middleware('can:agents.edit')->name('agents.edit');
     Route::get('/agents/{agent}', AgentShow::class)->middleware('can:agents.view')->name('agents.show');
 
+    Route::get('/properties', PropertyIndex::class)->middleware('can:properties.view')->name('properties.index');
+    Route::get('/properties/create', PropertyForm::class)->middleware('can:properties.create')->name('properties.create');
+    Route::get('/properties/{record}/edit', PropertyForm::class)->middleware('can:properties.edit')->name('properties.edit');
+    Route::get('/properties/{property}', PropertyShow::class)->middleware('can:properties.view')->name('properties.show');
+
     Route::get('/opportunities', OpportunityIndex::class)->middleware('can:opportunities.view')->name('opportunities.index');
     Route::get('/opportunities/create', OpportunityForm::class)->middleware('can:opportunities.create')->name('opportunities.create');
     Route::get('/opportunities/{record}/edit', OpportunityForm::class)->middleware('can:opportunities.edit')->name('opportunities.edit');
@@ -64,6 +72,7 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::get('/pipeline', PipelineIndex::class)->name('pipeline');
     Route::get('/activities/{activity}', ActivityRedirectController::class)->middleware('can:activities.view')->name('activities.show');
     Route::get('/documents/{document}', DocumentDownloadController::class)->name('documents.download');
+    Route::get('/documents/{document}/preview', [DocumentDownloadController::class, 'preview'])->name('documents.preview');
 
     Route::get('/users', UserIndex::class)->middleware('can:users.view')->name('users.index');
     Route::get('/users/create', UserForm::class)->middleware('can:users.create')->name('users.create');

@@ -30,4 +30,19 @@
             <p><span class="text-slate-500">Description</span><br>{{ $agent->description ?: '—' }}</p>
         </div>
     </div>
+    <div class="mt-4 rounded-2xl bg-white p-5 shadow-sm">
+        <div class="flex items-center justify-between gap-3">
+            <h2 class="font-semibold">Properties</h2>
+            @can('properties.create')
+                <a href="{{ route('properties.create', ['agent' => $agent->id]) }}" class="rounded-lg bg-teal-700 px-3 py-2 text-sm font-semibold text-white">Add property</a>
+            @endcan
+        </div>
+        <ul class="mt-3 space-y-2 text-sm">
+            @forelse ($agent->properties as $property)
+                <li><a class="text-teal-800" href="{{ route('properties.show', $property) }}">{{ $property->name }}</a> <span class="text-slate-500">{{ $property->location }} · {{ $property->floor }}</span></li>
+            @empty
+                <li class="text-slate-500">No properties linked yet.</li>
+            @endforelse
+        </ul>
+    </div>
 </div>

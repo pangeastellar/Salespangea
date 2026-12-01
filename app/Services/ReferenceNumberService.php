@@ -29,6 +29,7 @@ class ReferenceNumberService
             $prefix = match ($type) {
                 'account' => 'AC',
                 'agent' => 'AG',
+                'property' => 'PR',
                 'opportunity' => 'OP',
                 'activity' => 'ACT',
                 default => 'LD',

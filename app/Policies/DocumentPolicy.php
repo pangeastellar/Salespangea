@@ -21,11 +21,11 @@ class DocumentPolicy
 
     public function create(User $user): bool
     {
-        return $user->can('leads.edit') || $user->can('opportunities.edit') || $user->can('accounts.edit');
+        return $user->can('leads.edit') || $user->can('opportunities.edit') || $user->can('accounts.edit') || $user->can('properties.edit');
     }
 
     public function delete(User $user, Document $document): bool
     {
-        return $this->view($user, $document) && ($user->can('leads.edit') || $user->can('opportunities.edit'));
+        return $this->view($user, $document) && ($user->can('leads.edit') || $user->can('opportunities.edit') || $user->can('properties.edit'));
     }
 }

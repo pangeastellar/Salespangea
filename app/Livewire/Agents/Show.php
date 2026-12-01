@@ -11,13 +11,14 @@ class Show extends Component
 
     public function mount(Agent $agent): void
     {
-        $this->agent = Agent::query()->with(['owner', 'businessUnit'])->findOrFail($agent->id);
+        $this->agent = Agent::query()->with(['owner', 'businessUnit', 'properties'])->findOrFail($agent->id);
         $this->authorize('view', $this->agent);
     }
 
     public function delete()
     {
         $this->authorize('delete', $this->agent);
+        $this->agent->properties()->get()->each->delete();
         $this->agent->delete();
         session()->flash('status', 'Agent removed.');
 

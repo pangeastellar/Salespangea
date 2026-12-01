@@ -47,6 +47,7 @@
                         ['leads.index', 'Leads', 'leads.view', 'leads'],
                         ['accounts.index', 'Accounts', 'accounts.view', 'accounts'],
                         ['agents.index', 'Agents', 'agents.view', 'agents'],
+                        ['properties.index', 'Properties', 'properties.view', 'properties'],
                         ['opportunities.index', 'Opportunities', 'opportunities.view', 'opportunities'],
                         ['pipeline', 'Pipeline', 'pipeline.view', 'pipeline'],
                         ['users.index', 'Users', 'users.view', 'users'],

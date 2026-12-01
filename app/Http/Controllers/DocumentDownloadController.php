@@ -13,4 +13,11 @@ class DocumentDownloadController extends Controller
 
         return Storage::disk($document->disk)->download($document->path, $document->original_name);
     }
+
+    public function preview(Document $document)
+    {
+        $this->authorize('view', $document);
+
+        return Storage::disk($document->disk)->response($document->path, $document->original_name);
+    }
 }
