@@ -1,0 +1,24 @@
+# crm.pflcompany.com currently uses this project folder as its document root,
+# so the app is only reachable under /public. These rules serve public/ at the
+# domain root on that host. Local XAMPP (localhost/Salespangea/public) is unchanged.
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    RewriteCond %{HTTP_HOST} ^crm\.pflcompany\.com(?::\d+)?$ [NC]
+    RewriteCond %{THE_REQUEST} \s/+public/ [NC]
+    RewriteRule ^public/(.*)$ /$1 [R=301,L,NE]
+
+    RewriteCond %{HTTP_HOST} ^crm\.pflcompany\.com(?::\d+)?$ [NC]
+    RewriteCond %{THE_REQUEST} \s/+public[\s?] [NC]
+    RewriteRule ^public/?$ / [R=301,L]
+
+    RewriteCond %{HTTP_HOST} ^crm\.pflcompany\.com(?::\d+)?$ [NC]
+    RewriteCond %{REQUEST_URI} !^/public/
+    RewriteRule ^(.*)$ /public/$1 [L]
+</IfModule>
+
+Options -Indexes
+
+<Files ".env">
+    Require all denied
+</Files>
