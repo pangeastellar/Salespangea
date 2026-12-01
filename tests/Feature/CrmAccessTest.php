@@ -1,0 +1,242 @@
+<?php
+
+use App\Livewire\Leads\Form as LeadForm;
+use App\Livewire\Leads\Show as LeadShow;
+use App\Models\Account;
+use App\Models\Activity;
+use App\Models\ActivityType;
+use App\Models\BusinessUnit;
+use App\Models\Document;
+use App\Models\Lead;
+use App\Models\LeadStage;
+use App\Models\Opportunity;
+use App\Models\OpportunityStage;
+use App\Models\OwnershipHistory;
+use App\Models\StatusHistory;
+use App\Models\User;
+use App\Services\LeadConversionService;
+use App\Services\LeadService;
+use App\Services\PipelineService;
+use App\Support\Roles;
+use Database\Seeders\CatalogSeeder;
+use Database\Seeders\RoleAndPermissionSeeder;
+use Illuminate\Validation\ValidationException;
+use Livewire\Livewire;
+
+beforeEach(function () {
+    $this->seed(RoleAndPermissionSeeder::class);
+    $this->seed(CatalogSeeder::class);
+    $this->pfl = BusinessUnit::query()->create(['name' => 'PFL', 'code' => 'PFL', 'is_active' => true]);
+    $this->pangea = BusinessUnit::query()->create(['name' => 'Pangea', 'code' => 'PANGEA', 'is_active' => true]);
+});
+
+function crmUser(string $role, ?int $unitId = null): User
+{
+    $user = User::factory()->create([
+        'business_unit_id' => $unitId,
+        'is_active' => true,
+    ]);
+    $user->assignRole($role);
+
+    return $user;
+}
+
+function makeLead(int $unitId, int $ownerId, array $extra = []): Lead
+{
+    return Lead::query()->create(array_merge([
+        'business_unit_id' => $unitId,
+        'owner_id' => $ownerId,
+        'first_name' => 'Test',
+        'last_name' => 'Lead',
+        'email' => fake()->unique()->safeEmail(),
+        'mobile' => fake()->numerify('9#########'),
+        'lead_stage_id' => LeadStage::query()->where('slug', 'new')->value('id'),
+        'priority' => 'medium',
+    ], $extra));
+}
+
+it('hides the other business unit from direct requests', function () {
+    $pfl = crmUser(Roles::SALES_EXECUTIVE, $this->pfl->id);
+    $pangeaOwner = crmUser(Roles::SALES_EXECUTIVE, $this->pangea->id);
+    $lead = makeLead($this->pangea->id, $pangeaOwner->id, ['first_name' => 'Zara']);
+    $account = Account::query()->create([
+        'business_unit_id' => $this->pangea->id,
+        'owner_id' => $pangeaOwner->id,
+        'name' => 'Secret Account',
+    ]);
+    $opportunity = Opportunity::query()->create([
+        'name' => 'Secret Deal',
+        'business_unit_id' => $this->pangea->id,
+        'account_id' => $account->id,
+        'owner_id' => $pangeaOwner->id,
+        'deal_value' => 1000,
+        'probability' => 10,
+        'opportunity_stage_id' => OpportunityStage::query()->where('slug', 'qualification')->value('id'),
+    ]);
+    $activity = Activity::query()->create([
+        'business_unit_id' => $this->pangea->id,
+        'lead_id' => $lead->id,
+        'activity_type_id' => ActivityType::query()->where('slug', 'task')->value('id'),
+        'subject' => 'Secret call',
+        'activity_date' => now()->toDateString(),
+        'assigned_to' => $pangeaOwner->id,
+        'created_by' => $pangeaOwner->id,
+    ]);
+    $document = Document::query()->create([
+        'documentable_type' => Lead::class,
+        'documentable_id' => $lead->id,
+        'business_unit_id' => $this->pangea->id,
+        'path' => 'documents/secret.txt',
+        'original_name' => 'secret.txt',
+        'uploaded_by' => $pangeaOwner->id,
+    ]);
+
+    $this->actingAs($pfl)
+        ->get(route('leads.show', $lead))->assertNotFound();
+    $this->actingAs($pfl)
+        ->get(route('accounts.show', $account))->assertNotFound();
+    $this->actingAs($pfl)
+        ->get(route('opportunities.show', $opportunity))->assertNotFound();
+    $this->actingAs($pfl)
+        ->get(route('activities.show', $activity))->assertNotFound();
+    $this->actingAs($pfl)
+        ->get(route('documents.download', $document))->assertNotFound();
+
+    Livewire::actingAs($pfl)
+        ->test(LeadShow::class, ['lead' => $lead])
+        ->assertNotFound();
+});
+
+it('limits a sales executive to owned leads while a manager sees the unit', function () {
+    $owner = crmUser(Roles::SALES_EXECUTIVE, $this->pfl->id);
+    $other = crmUser(Roles::SALES_EXECUTIVE, $this->pfl->id);
+    $manager = crmUser(Roles::SALES_MANAGER, $this->pfl->id);
+    $lead = makeLead($this->pfl->id, $owner->id);
+
+    $this->actingAs($other)->get(route('leads.show', $lead))->assertNotFound();
+    $this->actingAs($manager)->get(route('leads.show', $lead))->assertOk();
+});
+
+it('blocks finance from leads and keeps management read only across units', function () {
+    $finance = crmUser(Roles::FINANCE_MANAGER, $this->pfl->id);
+    $director = crmUser(Roles::MANAGEMENT, null);
+    $owner = crmUser(Roles::SALES_EXECUTIVE, $this->pangea->id);
+    $lead = makeLead($this->pangea->id, $owner->id);
+    $pflLead = makeLead($this->pfl->id, crmUser(Roles::SALES_EXECUTIVE, $this->pfl->id)->id);
+
+    $this->actingAs($finance)->get(route('leads.index'))->assertForbidden();
+    $this->actingAs($director)->get(route('leads.show', $lead))->assertOk();
+    $this->actingAs($director)->get(route('leads.show', $pflLead))->assertOk();
+
+    Livewire::actingAs($director)
+        ->test(LeadForm::class, ['record' => $lead->id])
+        ->assertForbidden();
+});
+
+it('detects duplicate leads inside a business unit only', function () {
+    $pfl = crmUser(Roles::SALES_EXECUTIVE, $this->pfl->id);
+    $pangea = crmUser(Roles::SALES_EXECUTIVE, $this->pangea->id);
+    $stage = LeadStage::query()->where('slug', 'new')->value('id');
+    $service = app(LeadService::class);
+
+    $service->persist($pfl, [
+        'first_name' => 'Asha',
+        'email' => 'asha@example.com',
+        'mobile' => '9845011111',
+        'lead_stage_id' => $stage,
+        'business_unit_id' => $this->pfl->id,
+        'priority' => 'medium',
+    ]);
+
+    $service->persist($pangea, [
+        'first_name' => 'Asha',
+        'email' => 'asha@example.com',
+        'mobile' => '9845011111',
+        'lead_stage_id' => $stage,
+        'business_unit_id' => $this->pangea->id,
+        'priority' => 'medium',
+    ]);
+
+    expect(fn () => $service->persist($pfl, [
+        'first_name' => 'Asha Again',
+        'email' => 'asha@example.com',
+        'lead_stage_id' => $stage,
+        'business_unit_id' => $this->pfl->id,
+        'priority' => 'medium',
+    ]))->toThrow(ValidationException::class);
+
+    expect(Lead::withoutGlobalScopes()->count())->toBe(2);
+});
+
+it('converts a qualified lead once and keeps the original', function () {
+    $exec = crmUser(Roles::SALES_EXECUTIVE, $this->pfl->id);
+    $this->actingAs($exec);
+    $lead = makeLead($this->pfl->id, $exec->id, [
+        'lead_stage_id' => LeadStage::query()->where('slug', 'qualified')->value('id'),
+        'company_name' => 'Acme Foods',
+    ]);
+
+    $input = [
+        'account_name' => 'Acme Foods',
+        'confirm_new_account' => true,
+        'name' => 'Acme franchise',
+        'deal_value' => 150000,
+        'probability' => 30,
+    ];
+
+    $opportunity = app(LeadConversionService::class)->convert($exec, $lead, $input);
+
+    expect($opportunity->lead_id)->toBe($lead->id);
+    expect(fn () => app(LeadConversionService::class)->convert($exec, $lead->fresh(), $input))
+        ->toThrow(ValidationException::class);
+
+    $fresh = Lead::withoutGlobalScopes()->find($lead->id);
+    expect($fresh)->not->toBeNull();
+    expect($fresh->converted_at)->not->toBeNull();
+    expect($fresh->deleted_at ?? null)->toBeNull();
+});
+
+it('records stage and ownership changes', function () {
+    $manager = crmUser(Roles::SALES_MANAGER, $this->pfl->id);
+    $exec = crmUser(Roles::SALES_EXECUTIVE, $this->pfl->id);
+    $this->actingAs($manager);
+    $lead = makeLead($this->pfl->id, $manager->id);
+    $contacted = LeadStage::query()->where('slug', 'contacted')->value('id');
+
+    $lead->update([
+        'lead_stage_id' => $contacted,
+        'owner_id' => $exec->id,
+    ]);
+
+    expect(StatusHistory::query()->where('subject_id', $lead->id)->count())->toBeGreaterThan(1);
+    expect(OwnershipHistory::query()->where('subject_id', $lead->id)->count())->toBeGreaterThan(1);
+});
+
+it('calculates weighted pipeline from open deals only', function () {
+    $manager = crmUser(Roles::SALES_MANAGER, $this->pfl->id);
+    $this->actingAs($manager);
+    $account = Account::query()->create([
+        'business_unit_id' => $this->pfl->id,
+        'owner_id' => $manager->id,
+        'name' => 'Pipeline Co',
+    ]);
+    $open = OpportunityStage::query()->where('slug', 'qualification')->value('id');
+    $won = OpportunityStage::query()->where('slug', 'won')->value('id');
+
+    foreach ([[10000, 50, $open], [20000, 25, $open], [99999, 100, $won]] as [$value, $probability, $stage]) {
+        Opportunity::query()->create([
+            'name' => 'Deal '.$value,
+            'business_unit_id' => $this->pfl->id,
+            'account_id' => $account->id,
+            'owner_id' => $manager->id,
+            'deal_value' => $value,
+            'probability' => $probability,
+            'opportunity_stage_id' => $stage,
+        ]);
+    }
+
+    $summary = app(PipelineService::class)->summary();
+
+    expect($summary['weighted'])->toEqual(10000.0);
+    expect($summary['count'])->toBe(2);
+});

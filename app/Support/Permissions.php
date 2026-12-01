@@ -1,0 +1,99 @@
+<?php
+
+namespace App\Support;
+
+final class Permissions
+{
+    /**
+     * @return array<string, list<string>>
+     */
+    public static function modules(): array
+    {
+        return [
+            'leads' => ['view', 'create', 'edit', 'delete', 'assign', 'import', 'export', 'manage'],
+            'activities' => ['view', 'create', 'edit', 'delete', 'assign'],
+            'accounts' => ['view', 'create', 'edit', 'delete'],
+            'contacts' => ['view', 'create', 'edit', 'delete'],
+            'opportunities' => ['view', 'create', 'edit', 'delete', 'assign', 'approve'],
+            'users' => ['view', 'create', 'edit', 'delete', 'manage'],
+            'roles' => ['view', 'manage'],
+            'settings' => ['manage'],
+            'meta' => ['manage'],
+            'pipeline' => ['view'],
+            'business-units' => ['access-all'],
+        ];
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function all(): array
+    {
+        $names = [];
+
+        foreach (self::modules() as $module => $actions) {
+            foreach ($actions as $action) {
+                $names[] = $module.'.'.$action;
+            }
+        }
+
+        return $names;
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function forRole(string $role): array
+    {
+        $all = self::all();
+
+        return match ($role) {
+            Roles::SUPER_ADMIN => $all,
+            Roles::ADMIN => [
+                'users.view', 'users.create', 'users.edit', 'users.manage',
+                'leads.view', 'leads.create', 'leads.edit', 'leads.assign', 'leads.manage',
+                'activities.view', 'activities.create', 'activities.edit', 'activities.assign',
+                'accounts.view', 'accounts.create', 'accounts.edit',
+                'contacts.view', 'contacts.create', 'contacts.edit',
+                'opportunities.view', 'opportunities.create', 'opportunities.edit', 'opportunities.assign',
+                'pipeline.view',
+                'meta.manage',
+            ],
+            Roles::SALES_MANAGER => [
+                'leads.view', 'leads.create', 'leads.edit', 'leads.assign',
+                'activities.view', 'activities.create', 'activities.edit', 'activities.assign',
+                'accounts.view', 'accounts.create', 'accounts.edit',
+                'contacts.view', 'contacts.create', 'contacts.edit',
+                'opportunities.view', 'opportunities.create', 'opportunities.edit', 'opportunities.assign',
+                'pipeline.view',
+            ],
+            Roles::SALES_EXECUTIVE => [
+                'leads.view', 'leads.create', 'leads.edit',
+                'activities.view', 'activities.create', 'activities.edit',
+                'accounts.view', 'accounts.create',
+                'contacts.view', 'contacts.create',
+                'opportunities.view', 'opportunities.create', 'opportunities.edit',
+                'pipeline.view',
+            ],
+            Roles::FINANCE_MANAGER => [
+                'accounts.view',
+                'opportunities.view', 'opportunities.approve',
+                'pipeline.view',
+            ],
+            Roles::FINANCE_EXECUTIVE => [
+                'accounts.view',
+                'opportunities.view',
+            ],
+            Roles::MANAGEMENT => [
+                'business-units.access-all',
+                'leads.view',
+                'activities.view',
+                'accounts.view',
+                'contacts.view',
+                'opportunities.view',
+                'pipeline.view',
+            ],
+            default => [],
+        };
+    }
+}

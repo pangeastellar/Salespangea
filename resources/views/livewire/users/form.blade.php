@@ -1,0 +1,31 @@
+<div>
+    <h1 class="text-2xl font-semibold">{{ $userId ? 'Edit user' : 'New user' }}</h1>
+    <form wire:submit="save" class="mt-4 grid gap-4 rounded-2xl bg-white p-6 shadow-sm md:grid-cols-2">
+        <x-field label="Name" name="user.name"><input wire:model="user.name" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></x-field>
+        <x-field label="Email" name="user.email"><input wire:model="user.email" type="email" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></x-field>
+        <x-field label="Phone" name="user.phone"><input wire:model="user.phone" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></x-field>
+        <x-field label="Password" name="user.password"><input wire:model="user.password" type="password" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></x-field>
+        <x-field label="Role" name="user.role"><select wire:model="user.role" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">@foreach ($roles as $role)<option value="{{ $role->name }}">{{ $role->name }}</option>@endforeach</select></x-field>
+        <x-field label="Business unit" name="user.business_unit_id"><select wire:model="user.business_unit_id" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"><option value="">None (cross-unit role)</option>@foreach ($units as $unit)<option value="{{ $unit->id }}">{{ $unit->name }}</option>@endforeach</select></x-field>
+        <x-field label="Manager" name="user.manager_id"><select wire:model="user.manager_id" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"><option value="">None</option>@foreach ($managers as $manager)<option value="{{ $manager->id }}">{{ $manager->name }}</option>@endforeach</select></x-field>
+        <label class="flex items-center gap-2 text-sm"><input type="checkbox" wire:model="user.is_active"> Active</label>
+        <div class="md:col-span-2">
+            <h2 class="font-semibold">Extra permissions</h2>
+            <p class="text-xs text-slate-500">These are granted directly to the user, in addition to the role.</p>
+            <div class="mt-3 grid gap-4 md:grid-cols-2">
+                @foreach ($modules as $module => $actions)
+                    <div>
+                        <p class="text-sm font-medium capitalize">{{ $module }}</p>
+                        <div class="mt-1 flex flex-wrap gap-2">
+                            @foreach ($actions as $action)
+                                @php $key = $module.'.'.$action; @endphp
+                                <label class="flex items-center gap-1 text-xs"><input type="checkbox" wire:model="permissions.{{ $key }}"> {{ $action }}</label>
+                            @endforeach
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+        </div>
+        <div class="md:col-span-2"><button class="rounded-lg bg-teal-700 px-4 py-2 text-sm font-semibold text-white">Save user</button></div>
+    </form>
+</div>

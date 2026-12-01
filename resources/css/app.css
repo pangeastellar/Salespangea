@@ -1,0 +1,49 @@
+@import 'tailwindcss';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source '../views/**/*.blade.php';
+@source '../../app/Livewire/**/*.php';
+
+[x-cloak] { display: none !important; }
+
+.app-shell {
+    min-height: 100vh;
+}
+
+@media (min-width: 1024px) {
+    .app-shell {
+        display: grid;
+        grid-template-columns: 240px minmax(0, 1fr);
+    }
+
+    html[data-sidebar="collapsed"] .app-shell {
+        grid-template-columns: 5rem minmax(0, 1fr);
+    }
+
+    html[data-sidebar="collapsed"] .brand-name,
+    html[data-sidebar="collapsed"] .nav-label {
+        display: none;
+    }
+
+    html[data-sidebar="collapsed"] .sidebar-header {
+        flex-direction: column;
+        justify-content: center;
+        padding-left: 0.75rem;
+        padding-right: 0.75rem;
+    }
+
+    html[data-sidebar="collapsed"] .nav-link {
+        justify-content: center;
+        gap: 0;
+        padding-left: 0.5rem;
+        padding-right: 0.5rem;
+    }
+}
+
+@theme {
+    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+        'Segoe UI Symbol', 'Noto Color Emoji';
+    --color-ink: #0f172a;
+    --color-brand: #0f766e;
+}

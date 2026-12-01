@@ -1,0 +1,67 @@
+<?php
+
+use App\Http\Controllers\ActivityRedirectController;
+use App\Http\Controllers\DocumentDownloadController;
+use App\Http\Controllers\MetaWebhookController;
+use App\Livewire\Accounts\Form as AccountForm;
+use App\Livewire\Accounts\Index as AccountIndex;
+use App\Livewire\Accounts\Show as AccountShow;
+use App\Livewire\Dashboard;
+use App\Livewire\Leads\Convert;
+use App\Livewire\Leads\Form as LeadForm;
+use App\Livewire\Leads\Index as LeadIndex;
+use App\Livewire\Leads\Show as LeadShow;
+use App\Livewire\Opportunities\Form as OpportunityForm;
+use App\Livewire\Opportunities\Index as OpportunityIndex;
+use App\Livewire\Opportunities\Show as OpportunityShow;
+use App\Livewire\Pipeline\Index as PipelineIndex;
+use App\Livewire\Roles\Matrix;
+use App\Livewire\Settings\Index as SettingsIndex;
+use App\Livewire\Settings\Meta as MetaSettings;
+use App\Livewire\Users\Form as UserForm;
+use App\Livewire\Users\Index as UserIndex;
+use Illuminate\Support\Facades\Route;
+
+Route::get('/', function () {
+    return auth()->check()
+        ? redirect()->route('dashboard')
+        : redirect()->route('login');
+});
+
+Route::view('/profile/password', 'profile.password')->middleware(['auth', 'active'])->name('profile.password');
+
+Route::match(['get', 'post'], '/webhooks/meta', MetaWebhookController::class)
+    ->middleware('throttle:60,1')
+    ->name('webhooks.meta');
+
+Route::middleware(['auth', 'active'])->group(function () {
+    Route::get('/dashboard', Dashboard::class)->name('dashboard');
+
+    Route::get('/leads', LeadIndex::class)->middleware('can:leads.view')->name('leads.index');
+    Route::get('/leads/create', LeadForm::class)->middleware('can:leads.create')->name('leads.create');
+    Route::get('/leads/{record}/edit', LeadForm::class)->middleware('can:leads.edit')->name('leads.edit');
+    Route::get('/leads/{lead}/convert', Convert::class)->middleware('can:opportunities.create')->name('leads.convert');
+    Route::get('/leads/{lead}', LeadShow::class)->middleware('can:leads.view')->name('leads.show');
+
+    Route::get('/accounts', AccountIndex::class)->middleware('can:accounts.view')->name('accounts.index');
+    Route::get('/accounts/create', AccountForm::class)->middleware('can:accounts.create')->name('accounts.create');
+    Route::get('/accounts/{record}/edit', AccountForm::class)->middleware('can:accounts.edit')->name('accounts.edit');
+    Route::get('/accounts/{account}', AccountShow::class)->middleware('can:accounts.view')->name('accounts.show');
+
+    Route::get('/opportunities', OpportunityIndex::class)->middleware('can:opportunities.view')->name('opportunities.index');
+    Route::get('/opportunities/create', OpportunityForm::class)->middleware('can:opportunities.create')->name('opportunities.create');
+    Route::get('/opportunities/{record}/edit', OpportunityForm::class)->middleware('can:opportunities.edit')->name('opportunities.edit');
+    Route::get('/opportunities/{opportunity}', OpportunityShow::class)->middleware('can:opportunities.view')->name('opportunities.show');
+
+    Route::get('/pipeline', PipelineIndex::class)->name('pipeline');
+    Route::get('/activities/{activity}', ActivityRedirectController::class)->middleware('can:activities.view')->name('activities.show');
+    Route::get('/documents/{document}', DocumentDownloadController::class)->name('documents.download');
+
+    Route::get('/users', UserIndex::class)->middleware('can:users.view')->name('users.index');
+    Route::get('/users/create', UserForm::class)->middleware('can:users.create')->name('users.create');
+    Route::get('/users/{record}/edit', UserForm::class)->middleware('can:users.edit')->name('users.edit');
+
+    Route::get('/roles', Matrix::class)->middleware('can:roles.view')->name('roles.index');
+    Route::get('/settings', SettingsIndex::class)->middleware('can:settings.manage')->name('settings.index');
+    Route::get('/settings/meta', MetaSettings::class)->middleware('can:meta.manage')->name('settings.meta');
+});

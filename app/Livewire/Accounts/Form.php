@@ -1,0 +1,69 @@
+<?php
+
+namespace App\Livewire\Accounts;
+
+use App\Models\Account;
+use App\Models\AccountType;
+use App\Models\BusinessUnit;
+use App\Models\Industry;
+use App\Models\User;
+use App\Services\AccountService;
+use App\Services\CustomFieldService;
+use Livewire\Component;
+
+class Form extends Component
+{
+    public ?int $accountId = null;
+
+    public array $account = [];
+
+    public array $custom = [];
+
+    public function mount($record = null): void
+    {
+        $record = $record ? Account::query()->findOrFail($record instanceof Account ? $record->id : $record) : null;
+        $this->accountId = $record?->id;
+        $actor = auth()->user();
+
+        if ($record) {
+            abort_unless($actor->can('update', $record), 403);
+            $this->account = $record->only(['name', 'account_type_id', 'company_name', 'email', 'mobile', 'alternate_mobile', 'address', 'city', 'state', 'country', 'industry_id', 'gst_number', 'pan_number', 'website', 'description', 'business_unit_id', 'owner_id']);
+            $this->custom = app(CustomFieldService::class)->valuesFor($record);
+        } else {
+            abort_unless($actor->can('accounts.create'), 403);
+            $this->account = [
+                'name' => '', 'account_type_id' => '', 'company_name' => '', 'email' => '', 'mobile' => '',
+                'alternate_mobile' => '', 'address' => '', 'city' => '', 'state' => '', 'country' => 'India',
+                'industry_id' => '', 'gst_number' => '', 'pan_number' => '', 'website' => '', 'description' => '',
+                'business_unit_id' => $actor->business_unit_id ?: BusinessUnit::query()->value('id'),
+                'owner_id' => $actor->id,
+            ];
+        }
+    }
+
+    public function save(AccountService $accounts, CustomFieldService $fields)
+    {
+        $this->validate(['account.name' => 'required|string|max:255']);
+        $record = $this->accountId ? Account::query()->findOrFail($this->accountId) : null;
+        $saved = $accounts->persist(auth()->user(), $this->account, $record);
+        $fields->sync($saved, 'account', $this->custom);
+        session()->flash('status', 'Account saved.');
+
+        return redirect()->route('accounts.show', $saved);
+    }
+
+    public function render(AccountService $accounts)
+    {
+        $unitId = (int) ($this->account['business_unit_id'] ?? 0);
+        $duplicate = $this->account['name'] ? $accounts->duplicateName($unitId, $this->account['name'], $this->accountId) : null;
+
+        return view('livewire.accounts.form', [
+            'types' => AccountType::query()->where('is_active', true)->orderBy('name')->get(),
+            'industries' => Industry::query()->where('is_active', true)->orderBy('name')->get(),
+            'units' => auth()->user()->canAccessAllUnits() ? BusinessUnit::query()->orderBy('name')->get() : collect(),
+            'owners' => User::query()->where('is_active', true)->when($unitId, fn ($query) => $query->where('business_unit_id', $unitId))->orderBy('name')->get(),
+            'definitions' => app(CustomFieldService::class)->definitions('account'),
+            'duplicate' => $duplicate,
+        ])->layout('components.layouts.app');
+    }
+}
