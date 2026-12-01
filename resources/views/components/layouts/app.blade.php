@@ -46,6 +46,7 @@
                         ['dashboard', 'Dashboard', 'pipeline.view', 'dashboard'],
                         ['leads.index', 'Leads', 'leads.view', 'leads'],
                         ['accounts.index', 'Accounts', 'accounts.view', 'accounts'],
+                        ['agents.index', 'Agents', 'agents.view', 'agents'],
                         ['opportunities.index', 'Opportunities', 'opportunities.view', 'opportunities'],
                         ['pipeline', 'Pipeline', 'pipeline.view', 'pipeline'],
                         ['users.index', 'Users', 'users.view', 'users'],

@@ -28,6 +28,7 @@ class ReferenceNumberService
             $code = BusinessUnit::query()->whereKey($businessUnitId)->value('code') ?? 'CRM';
             $prefix = match ($type) {
                 'account' => 'AC',
+                'agent' => 'AG',
                 'opportunity' => 'OP',
                 'activity' => 'ACT',
                 default => 'LD',

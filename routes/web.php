@@ -6,6 +6,9 @@ use App\Http\Controllers\MetaWebhookController;
 use App\Livewire\Accounts\Form as AccountForm;
 use App\Livewire\Accounts\Index as AccountIndex;
 use App\Livewire\Accounts\Show as AccountShow;
+use App\Livewire\Agents\Form as AgentForm;
+use App\Livewire\Agents\Index as AgentIndex;
+use App\Livewire\Agents\Show as AgentShow;
 use App\Livewire\Dashboard;
 use App\Livewire\Leads\Convert;
 use App\Livewire\Leads\Form as LeadForm;
@@ -47,6 +50,11 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::get('/accounts/create', AccountForm::class)->middleware('can:accounts.create')->name('accounts.create');
     Route::get('/accounts/{record}/edit', AccountForm::class)->middleware('can:accounts.edit')->name('accounts.edit');
     Route::get('/accounts/{account}', AccountShow::class)->middleware('can:accounts.view')->name('accounts.show');
+
+    Route::get('/agents', AgentIndex::class)->middleware('can:agents.view')->name('agents.index');
+    Route::get('/agents/create', AgentForm::class)->middleware('can:agents.create')->name('agents.create');
+    Route::get('/agents/{record}/edit', AgentForm::class)->middleware('can:agents.edit')->name('agents.edit');
+    Route::get('/agents/{agent}', AgentShow::class)->middleware('can:agents.view')->name('agents.show');
 
     Route::get('/opportunities', OpportunityIndex::class)->middleware('can:opportunities.view')->name('opportunities.index');
     Route::get('/opportunities/create', OpportunityForm::class)->middleware('can:opportunities.create')->name('opportunities.create');
