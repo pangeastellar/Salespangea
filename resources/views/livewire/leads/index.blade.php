@@ -5,7 +5,10 @@
             <p class="text-sm text-slate-500">Search, filter, and assign the leads you are allowed to see.</p>
         </div>
         @can('leads.create')
-            <a href="{{ route('leads.create') }}" class="rounded-lg bg-teal-700 px-4 py-2 text-sm font-semibold text-white">New lead</a>
+            <div class="flex gap-2">
+                <a href="{{ route('leads.import') }}" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold">Import CSV</a>
+                <a href="{{ route('leads.create') }}" class="rounded-lg bg-teal-700 px-4 py-2 text-sm font-semibold text-white">New lead</a>
+            </div>
         @endcan
     </div>
     <div class="mt-4 grid gap-3 rounded-2xl bg-white p-4 shadow-sm md:grid-cols-4">
@@ -44,6 +47,9 @@
                         <td class="px-3 py-3">
                             <a href="{{ route('leads.show', $lead) }}" class="font-medium text-teal-800">{{ $lead->full_name }}</a>
                             <div class="text-xs text-slate-500">{{ $lead->reference }} · {{ $lead->email ?: $lead->mobile }}</div>
+                            @if ($lead->duplicateOf)
+                                <div class="text-xs font-medium text-amber-700">Duplicate of {{ $lead->duplicateOf->reference }}</div>
+                            @endif
                         </td>
                         <td>{{ $lead->company_name }}</td>
                         <td>{{ $lead->external_platform === 'facebook' ? 'Facebook' : ($lead->external_platform === 'instagram' ? 'Instagram' : '') }}</td>

@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
     'reference', 'business_unit_id', 'owner_id', 'first_name', 'last_name', 'company_name',
     'email', 'mobile', 'alternate_mobile', 'country', 'state', 'city', 'job_title', 'address',
     'lead_source_id', 'lead_campaign', 'lead_stage_id', 'priority', 'industry_id',
-    'interested_brand', 'expected_investment', 'description', 'first_venture', 'last_activity_at',
+    'interested_brand', 'expected_investment', 'description', 'duplicate_of_id', 'first_venture', 'last_activity_at',
     'next_follow_up_date', 'created_by', 'updated_by', 'archived_at', 'converted_at',
     'converted_by', 'account_id', 'contact_id', 'opportunity_id', 'external_platform',
     'external_id', 'campaign_name', 'campaign_external_id', 'ad_set_name', 'ad_set_external_id',
@@ -57,6 +57,11 @@ class Lead extends Model
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function duplicateOf(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'duplicate_of_id')->withoutGlobalScopes();
     }
 
     public function stage(): BelongsTo

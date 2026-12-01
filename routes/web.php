@@ -12,6 +12,7 @@ use App\Livewire\Agents\Show as AgentShow;
 use App\Livewire\Dashboard;
 use App\Livewire\Leads\Convert;
 use App\Livewire\Leads\Form as LeadForm;
+use App\Livewire\Leads\Import as LeadImport;
 use App\Livewire\Leads\Index as LeadIndex;
 use App\Livewire\Leads\Show as LeadShow;
 use App\Livewire\Opportunities\Form as OpportunityForm;
@@ -45,6 +46,7 @@ Route::middleware(['auth', 'active'])->group(function () {
 
     Route::get('/leads', LeadIndex::class)->middleware('can:leads.view')->name('leads.index');
     Route::get('/leads/create', LeadForm::class)->middleware('can:leads.create')->name('leads.create');
+    Route::get('/leads/import', LeadImport::class)->middleware('can:leads.create')->name('leads.import');
     Route::get('/leads/{record}/edit', LeadForm::class)->middleware('can:leads.edit')->name('leads.edit');
     Route::get('/leads/{lead}/convert', Convert::class)->middleware('can:opportunities.create')->name('leads.convert');
     Route::get('/leads/{lead}', LeadShow::class)->middleware('can:leads.view')->name('leads.show');

@@ -15,11 +15,11 @@ class MetaAccessTester
     public function probe(MetaConnection $connection): array
     {
         $graph = new MetaGraphClient($connection);
-        $page = $graph->get($connection->page_id, ['fields' => 'id,name']);
+        $page = $graph->get($connection->page_id, ['fields' => 'id,name,access_token']);
         $forms = $graph->get($connection->page_id.'/leadgen_forms', [
             'fields' => 'id,name,status',
             'limit' => 5,
-        ]);
+        ], true);
         $form = $forms['data'][0] ?? null;
         if (! is_array($form) || empty($form['id'])) {
             throw new RuntimeException('This Page has no lead forms.');
@@ -28,7 +28,7 @@ class MetaAccessTester
         $leads = $graph->get($form['id'].'/leads', [
             'fields' => 'id,created_time,field_data',
             'limit' => 1,
-        ]);
+        ], true);
         $lead = $leads['data'][0] ?? null;
         if (! is_array($lead) || empty($lead['id'])) {
             throw new RuntimeException('The first lead form has no leads yet.');

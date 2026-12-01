@@ -72,7 +72,7 @@ class Index extends Component
         abort_unless(auth()->user()->can('leads.view'), 403);
 
         $leads = Lead::query()
-            ->with(['stage', 'owner', 'source', 'businessUnit'])
+            ->with(['stage', 'owner', 'source', 'businessUnit', 'duplicateOf'])
             ->when(! $this->includeArchived, fn ($query) => $query->whereNull('archived_at'))
             ->when($this->search, function ($query) {
                 $term = '%'.$this->search.'%';

@@ -66,7 +66,7 @@ class MetaLeadImporter
         $graph = new MetaGraphClient($connection);
         $lead = $graph->get($leadgenId, [
             'fields' => 'id,created_time,ad_id,ad_name,adset_id,adset_name,campaign_id,campaign_name,form_id,field_data,platform',
-        ]);
+        ], true);
         $campaign = $this->ensureCampaign($connection, $graph, (string) ($lead['campaign_id'] ?? ''), (string) ($lead['campaign_name'] ?? ''));
 
         return $this->importGraphLead($connection, $lead, $campaign);
@@ -202,7 +202,7 @@ class MetaLeadImporter
         try {
             $rows = $graph->collect($adId.'/leads', [
                 'fields' => 'id,created_time,ad_id,ad_name,adset_id,adset_name,campaign_id,campaign_name,form_id,field_data,platform',
-            ]);
+            ], true);
         } catch (RuntimeException $exception) {
             $this->guardMetaError($exception);
 

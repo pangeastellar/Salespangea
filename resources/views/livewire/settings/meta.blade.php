@@ -31,6 +31,7 @@
                         @error('forms.'.$unit->id.'.ad_account_id') <p class="text-xs text-red-600">{{ $message }}</p> @enderror
                         <label class="text-sm">System User token
                             <input wire:model="forms.{{ $unit->id }}.access_token" type="password" autocomplete="off" placeholder="{{ $form['token_hint'] ? 'Saved ····'.$form['token_hint'] : 'Required' }}" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                            <span class="mt-1 block text-xs text-slate-500">Lead forms use a Page token taken from this System User. Assign the System User to the Facebook Page with the Leads access task.</span>
                         </label>
                         @error('forms.'.$unit->id.'.access_token') <p class="text-xs text-red-600">{{ $message }}</p> @enderror
                         <label class="text-sm">Default owner

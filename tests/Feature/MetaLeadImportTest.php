@@ -48,6 +48,10 @@ function fakeMeta(array $map): void
             }
         }
 
+        if (str_contains($url, 'fields=id%2Cname%2Caccess_token') || str_contains($url, 'fields=id,name,access_token')) {
+            return Http::response(['id' => 'page-pfl', 'name' => 'PFL Page', 'access_token' => 'page-token-abc']);
+        }
+
         return Http::response(['error' => ['message' => 'Unexpected Meta URL '.$url]], 404);
     });
 }
@@ -87,7 +91,7 @@ it('reads one real lead id on a successful access test', function () {
     fakeMeta([
         'leadgen_forms' => ['body' => ['data' => [['id' => 'form-1', 'name' => 'Franchise form']]]],
         'form-1/leads' => ['body' => ['data' => [['id' => 'lg-real', 'created_time' => '2026-11-27T10:00:00+0000', 'field_data' => [['name' => 'email', 'values' => ['hidden@example.com']]]]]]],
-        'page-pfl' => ['body' => ['id' => 'page-pfl', 'name' => 'PFL Page']],
+        'page-pfl' => ['body' => ['id' => 'page-pfl', 'name' => 'PFL Page', 'access_token' => 'page-token-abc']],
     ]);
 
     Livewire::actingAs($admin)->test(MetaSettings::class)
@@ -96,6 +100,8 @@ it('reads one real lead id on a successful access test', function () {
         ->assertSee('lg-real')
         ->assertDontSee('hidden@example.com');
 
+    $leadRequest = collect(Http::recorded())->first(fn ($pair) => str_contains($pair[0]->url(), 'leadgen_forms'));
+    expect($leadRequest[0]->data()['access_token'])->toBe('page-token-abc');
     expect(Lead::withoutGlobalScopes()->count())->toBe(0);
 });
 

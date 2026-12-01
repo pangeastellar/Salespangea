@@ -22,6 +22,15 @@
             @endif
         </div>
     </div>
+    @if ($lead->duplicateOf)
+        <p class="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">Duplicate of
+            @can('view', $lead->duplicateOf)
+                <a class="font-semibold underline" href="{{ route('leads.show', $lead->duplicateOf) }}">{{ $lead->duplicateOf->reference }}</a>
+            @else
+                <span class="font-semibold">{{ $lead->duplicateOf->reference }}</span>
+            @endcan
+        </p>
+    @endif
     @if ($lead->meta_name_flag)
         <p class="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">Campaign name check: {{ $lead->meta_name_flag === 'conflict' ? 'the name does not match this business unit' : ($lead->meta_name_flag === 'both' ? 'the name contains both Pangea and PFL' : 'the name does not say Pangea or PFL') }}. The lead was still imported from the ad account.</p>
     @endif
@@ -49,7 +58,7 @@
             ] as $label => $value)
                 <div><p class="text-xs uppercase tracking-wide text-slate-400">{{ $label }}</p><p>{{ $value ?: '—' }}</p></div>
             @endforeach
-            <div class="md:col-span-2"><p class="text-xs uppercase tracking-wide text-slate-400">Description</p><p>{{ $lead->description ?: '—' }}</p></div>
+            <div class="md:col-span-2"><p class="text-xs uppercase tracking-wide text-slate-400">Description</p><p class="whitespace-pre-line">{{ $lead->description ?: '—' }}</p></div>
             @foreach ($definitions as $definition)
                 <div><p class="text-xs uppercase tracking-wide text-slate-400">{{ $definition->name }}</p><p>{{ $customValues[$definition->id] ?? '—' }}</p></div>
             @endforeach
