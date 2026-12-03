@@ -29,8 +29,8 @@
             }
         }"
     >
-        <aside class="bg-slate-950 text-slate-200 lg:min-h-screen" :class="open ? 'block' : 'hidden lg:block'">
-            <div class="sidebar-header flex items-center justify-between gap-2 px-4 py-5">
+        <aside class="fixed inset-y-0 z-40 w-60 flex-col overflow-hidden bg-slate-950 text-slate-200 lg:static lg:z-auto lg:h-screen lg:w-auto" :class="open ? 'flex' : 'hidden lg:flex'">
+            <div class="sidebar-header flex shrink-0 items-center justify-between gap-2 px-4 py-5">
                 <a href="{{ route('dashboard') }}" class="flex min-w-0 items-center gap-2 text-white">
                     <span class="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-teal-600 text-xs font-semibold">SP</span>
                     <span class="brand-name truncate text-lg font-semibold tracking-wide">SalesPangea</span>
@@ -40,7 +40,7 @@
                     <svg x-show="collapsed" x-cloak class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m10 6 6 6-6 6"/></svg>
                 </button>
             </div>
-            <nav class="space-y-1 px-3 pb-6 text-sm">
+            <nav class="min-h-0 flex-1 space-y-1 overflow-y-auto px-3 pb-6 text-sm">
                 @php
                     $links = [
                         ['dashboard', 'Dashboard', 'pipeline.view', 'dashboard'],
@@ -66,8 +66,8 @@
                 @endforeach
             </nav>
         </aside>
-        <div class="min-w-0">
-            <header class="flex items-center justify-between gap-4 border-b border-slate-200 bg-white px-4 py-3 lg:px-8">
+        <div class="app-main min-w-0">
+            <header class="sticky top-0 z-20 flex items-center justify-between gap-4 border-b border-slate-200 bg-white px-4 py-3 lg:px-8">
                 <button type="button" class="rounded-lg border border-slate-300 px-3 py-1 text-sm lg:hidden" @click="open = !open">Menu</button>
                 <div class="text-sm text-slate-500">
                     {{ auth()->user()->name }}

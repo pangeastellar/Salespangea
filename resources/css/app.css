@@ -14,7 +14,14 @@
 @media (min-width: 1024px) {
     .app-shell {
         display: grid;
+        height: 100vh;
         grid-template-columns: 240px minmax(0, 1fr);
+        overflow: hidden;
+    }
+
+    .app-main {
+        height: 100vh;
+        overflow-y: auto;
     }
 
     html[data-sidebar="collapsed"] .app-shell {
