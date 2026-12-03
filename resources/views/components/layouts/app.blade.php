@@ -13,6 +13,17 @@
     </script>
     @fonts
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <style>
+        .app-sidebar { position: fixed; inset: 0 auto 0 0; z-index: 40; display: none; width: 15rem; flex-direction: column; overflow: hidden; }
+        .app-sidebar.is-open { display: flex; }
+        .app-nav { min-height: 0; flex: 1 1 auto; overflow-y: auto; }
+        .app-header { position: sticky; top: 0; z-index: 20; background: #fff; }
+        @media (min-width: 1024px) {
+            .app-shell { height: 100vh; overflow: hidden; }
+            .app-sidebar { position: static; z-index: auto; display: flex; width: auto; height: 100vh; }
+            .app-main { height: 100vh; overflow-y: auto; }
+        }
+    </style>
     @livewireStyles
 </head>
 <body class="min-h-screen bg-slate-100 text-slate-900">
@@ -29,7 +40,7 @@
             }
         }"
     >
-        <aside class="fixed inset-y-0 z-40 w-60 flex-col overflow-hidden bg-slate-950 text-slate-200 lg:static lg:z-auto lg:h-screen lg:w-auto" :class="open ? 'flex' : 'hidden lg:flex'">
+        <aside class="app-sidebar bg-slate-950 text-slate-200" :class="open ? 'is-open' : ''">
             <div class="sidebar-header flex shrink-0 items-center justify-between gap-2 px-4 py-5">
                 <a href="{{ route('dashboard') }}" class="flex min-w-0 items-center gap-2 text-white">
                     <span class="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-teal-600 text-xs font-semibold">SP</span>
@@ -40,7 +51,7 @@
                     <svg x-show="collapsed" x-cloak class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m10 6 6 6-6 6"/></svg>
                 </button>
             </div>
-            <nav class="min-h-0 flex-1 space-y-1 overflow-y-auto px-3 pb-6 text-sm">
+            <nav class="app-nav space-y-1 px-3 pb-6 text-sm">
                 @php
                     $links = [
                         ['dashboard', 'Dashboard', 'pipeline.view', 'dashboard'],
@@ -67,7 +78,7 @@
             </nav>
         </aside>
         <div class="app-main min-w-0">
-            <header class="sticky top-0 z-20 flex items-center justify-between gap-4 border-b border-slate-200 bg-white px-4 py-3 lg:px-8">
+            <header class="app-header flex items-center justify-between gap-4 border-b border-slate-200 bg-white px-4 py-3 lg:px-8">
                 <button type="button" class="rounded-lg border border-slate-300 px-3 py-1 text-sm lg:hidden" @click="open = !open">Menu</button>
                 <div class="text-sm text-slate-500">
                     {{ auth()->user()->name }}
