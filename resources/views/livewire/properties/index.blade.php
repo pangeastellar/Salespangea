@@ -60,10 +60,10 @@
                         </td>
                         <td>{{ $property->agent?->full_name }}</td>
                         <td>{{ $property->location }}</td>
-                        <td>{{ $types[$property->type] ?? $property->type }}</td>
+                        <td>{{ \App\Models\Property::typeLabel($property->type) }}</td>
                         <td>{{ $property->floor }}</td>
                         <td>{{ number_format((float) $property->rent_asking, 0) }}@if ($property->negotiable) <span class="text-xs text-slate-500">negotiable</span>@endif</td>
-                        <td>{{ number_format((float) $property->area_sqft, 0) }} sq ft</td>
+                        <td>{{ number_format((float) $property->area_sqft, 0) }} {{ $property->area_unit ? (\App\Models\Property::AREA_UNITS[$property->area_unit] ?? $property->area_unit) : 'sq ft' }}</td>
                         <td class="max-w-xs truncate">{{ $property->latestDiscussion?->body }}</td>
                     </tr>
                 @empty

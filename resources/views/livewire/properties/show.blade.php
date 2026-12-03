@@ -7,7 +7,7 @@
                 @if ($property->agent)
                     <a class="text-teal-800" href="{{ route('agents.show', $property->agent) }}">{{ $property->agent->full_name }}</a>
                 @endif
-                · {{ $types[$property->type] ?? $property->type }} · {{ $statuses[$property->status] ?? $property->status }}
+                · {{ \App\Models\Property::typeLabel($property->type) }} · {{ \App\Models\Property::choice($property->status, \App\Models\Property::STATUSES) }}
             </p>
         </div>
         <div class="flex gap-2">
@@ -23,19 +23,36 @@
     <div class="mt-4 grid gap-4 md:grid-cols-2">
         <div class="space-y-2 rounded-2xl bg-white p-5 text-sm shadow-sm">
             <p><span class="text-slate-500">Location</span><br>{{ $property->location }}</p>
-            <p><span class="text-slate-500">Nearby places</span><br>{{ $property->nearby_places ?: '—' }}</p>
             <p><span class="text-slate-500">Floor</span><br>{{ $property->floor }}</p>
-            <p><span class="text-slate-500">Area</span><br>{{ number_format((float) $property->area_sqft, 0) }} sq ft</p>
+            <p><span class="text-slate-500">Total area</span><br>{{ number_format((float) $property->area_sqft, 0) }} {{ $property->area_unit ? \App\Models\Property::choice($property->area_unit, \App\Models\Property::AREA_UNITS) : 'sq ft' }}</p>
             <p><span class="text-slate-500">Asking rent</span><br>{{ number_format((float) $property->rent_asking, 0) }}@if ($property->negotiable) · Negotiable @endif</p>
-            <p><span class="text-slate-500">Security deposit</span><br>{{ $property->security_deposit !== null ? number_format((float) $property->security_deposit, 0) : '—' }}</p>
+            <p><span class="text-slate-500">Security deposit</span><br>{{ \App\Models\Property::choice($property->security_deposit, \App\Models\Property::months()) }}</p>
+            <p><span class="text-slate-500">Fitment period</span><br>{{ \App\Models\Property::choice($property->fitment_period, \App\Models\Property::months()) }}</p>
+            <p><span class="text-slate-500">Ceiling height</span><br>{{ $property->ceiling_height ?: '—' }}</p>
+            <p><span class="text-slate-500">Property age</span><br>{{ \App\Models\Property::choice($property->property_age, \App\Models\Property::ages() + \App\Models\Property::months()) }}</p>
+            <p><span class="text-slate-500">Capex</span><br>{{ \App\Models\Property::choice($property->capex, \App\Models\Property::YES_NO) }}</p>
+            @if ($property->capex === 'yes')
+                <p><span class="text-slate-500">Capex details</span><br>{{ $property->capex_details ?: '—' }}</p>
+            @endif
+            <p class="whitespace-pre-line"><span class="text-slate-500">Description</span><br>{{ $property->description ?: '—' }}</p>
         </div>
         <div class="space-y-2 rounded-2xl bg-white p-5 text-sm shadow-sm">
             <p><span class="text-slate-500">Landlord</span><br>{{ $property->landlord_name ?: '—' }}</p>
             <p><span class="text-slate-500">Fire exit</span><br>{{ $property->fire_exit ? 'Yes' : 'No' }}</p>
             <p><span class="text-slate-500">Ownership is clear</span><br>{{ $property->ownership_clear ? 'Yes' : 'No' }}</p>
             <p><span class="text-slate-500">Available from</span><br>{{ $property->available_from?->toFormattedDateString() ?: '—' }}</p>
-            <p><span class="text-slate-500">Parking</span><br>{{ $property->parking_spaces ?? '—' }}</p>
+            <p><span class="text-slate-500">Parking</span><br>{{ \App\Models\Property::choice($property->parking_spaces, \App\Models\Property::YES_NO) }}</p>
             <p><span class="text-slate-500">Washrooms</span><br>{{ $property->washrooms ?? '—' }}</p>
+            <p><span class="text-slate-500">Liquor license</span><br>{{ \App\Models\Property::choice($property->liquor_license, \App\Models\Property::YES_NO) }}</p>
+            <p><span class="text-slate-500">Google Map location</span><br>
+                @if ($property->google_map_location)
+                    <a class="break-all text-teal-800" href="{{ $property->google_map_location }}" target="_blank" rel="noopener">{{ $property->google_map_location }}</a>
+                @else
+                    —
+                @endif
+            </p>
+            <p><span class="text-slate-500">Property stage</span><br>{{ \App\Models\Property::choice($property->property_stage, \App\Models\Property::STAGES) }}</p>
+            <p><span class="text-slate-500">Property front/fasad</span><br>{{ $property->property_front ?: '—' }}</p>
         </div>
     </div>
 

@@ -30,10 +30,17 @@ it('saves a property with a picture and shows the latest discussion', function (
         ->set('property.agent_id', $agent->id)
         ->set('property.name', 'River Mall Shop')
         ->set('property.location', 'SG Highway')
-        ->set('property.type', 'mall')
+        ->set('property.type', 'shop_showroom')
         ->set('property.floor', '1st')
         ->set('property.area_sqft', '1200')
+        ->set('property.area_unit', 'sq_ft')
         ->set('property.rent_asking', '85000')
+        ->set('property.security_deposit', '3')
+        ->set('property.fitment_period', '2')
+        ->set('property.parking_spaces', 'yes')
+        ->set('property.capex', 'yes')
+        ->set('property.capex_details', '15 lakh for interiors')
+        ->set('property.property_stage', 'bare_shell')
         ->set('property.fire_exit', true)
         ->set('property.ownership_clear', true)
         ->set('pictures', [UploadedFile::fake()->createWithContent('lobby.png', base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='))])
@@ -48,6 +55,10 @@ it('saves a property with a picture and shows the latest discussion', function (
         ->and($property->reference)->toStartWith('PR-PFL-')
         ->and($property->agent_id)->toBe($agent->id)
         ->and($property->fire_exit)->toBeTrue()
+        ->and($property->type)->toBe('shop_showroom')
+        ->and($property->security_deposit)->toBe('3')
+        ->and($property->capex)->toBe('yes')
+        ->and($property->capex_details)->toBe('15 lakh for interiors')
         ->and($property->documents)->toHaveCount(1)
         ->and($property->documents->first()->mime)->toStartWith('image/');
 
@@ -61,7 +72,7 @@ it('saves a property with a picture and shows the latest discussion', function (
 
     Livewire::actingAs($admin)
         ->test(PropertyIndex::class)
-        ->set('type', 'mall')
+        ->set('type', 'shop_showroom')
         ->assertSee('River Mall Shop')
         ->assertSee('Owner will call Friday');
 });
