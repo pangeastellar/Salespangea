@@ -14,7 +14,10 @@
                         <td>{{ $user->roles->pluck('name')->join(', ') }}</td>
                         <td>{{ $user->businessUnit?->code ?: 'All' }}</td>
                         <td>{{ $user->is_active ? 'Active' : 'Inactive' }}</td>
-                        <td>@if ($user->is_active)<button wire:click="deactivate({{ $user->id }})" class="text-xs text-red-700">Deactivate</button>@endif</td>
+                        <td class="flex items-center gap-3 px-3 py-3">
+                            @if ($user->is_active)<button wire:click="deactivate({{ $user->id }})" class="text-xs text-red-700">Deactivate</button>@endif
+                            <x-delete-entry :id="$user->id" class="px-2 py-1 text-xs" />
+                        </td>
                     </tr>
                 @endforeach
             </tbody>

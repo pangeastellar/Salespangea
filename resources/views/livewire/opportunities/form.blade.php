@@ -19,6 +19,11 @@
         @foreach ($definitions as $definition)
             <x-field :label="$definition->name" :name="'custom.'.$definition->id"><input wire:model="custom.{{ $definition->id }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></x-field>
         @endforeach
-        <div class="md:col-span-2"><button class="rounded-lg bg-teal-700 px-4 py-2 text-sm font-semibold text-white">Save opportunity</button></div>
+        <div class="flex flex-wrap gap-2 md:col-span-2">
+            <button class="rounded-lg bg-teal-700 px-4 py-2 text-sm font-semibold text-white">Save opportunity</button>
+            @if ($opportunityId)
+                <x-delete-entry class="px-4 py-2" />
+            @endif
+        </div>
     </form>
 </div>

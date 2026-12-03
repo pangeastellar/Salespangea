@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Agents;
 
+use App\Livewire\Concerns\DeletesAsSuperAdmin;
 use App\Models\Agent;
 use App\Models\BusinessUnit;
 use App\Models\User;
@@ -11,6 +12,8 @@ use Livewire\Component;
 
 class Form extends Component
 {
+    use DeletesAsSuperAdmin;
+
     public ?int $agentId = null;
 
     public array $agent = [];
@@ -134,6 +137,20 @@ class Form extends Component
         session()->flash('status', 'Agent saved.');
 
         return redirect()->route('agents.show', $saved);
+    }
+
+    public function deleteEntry()
+    {
+        $agent = Agent::query()->findOrFail($this->agentId);
+        $this->ensureSuperAdmin();
+        $this->authorize('delete', $agent);
+        $agent->properties()->get()->each->delete();
+        if (! $this->deleteModel($agent)) {
+            return null;
+        }
+        session()->flash('status', 'Agent removed.');
+
+        return redirect()->route('agents.index');
     }
 
     public function render(IndiaLocationService $locations)

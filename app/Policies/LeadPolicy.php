@@ -4,6 +4,7 @@ namespace App\Policies;
 
 use App\Models\Lead;
 use App\Models\User;
+use App\Support\Roles;
 
 class LeadPolicy
 {
@@ -34,7 +35,7 @@ class LeadPolicy
 
     public function delete(User $user, Lead $lead): bool
     {
-        return $user->can('leads.delete') && $this->visible($user, $lead);
+        return $user->hasRole(Roles::SUPER_ADMIN) && $this->visible($user, $lead);
     }
 
     public function assign(User $user, Lead $lead): bool

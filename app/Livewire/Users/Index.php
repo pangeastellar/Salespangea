@@ -2,13 +2,17 @@
 
 namespace App\Livewire\Users;
 
+use App\Livewire\Concerns\DeletesAsSuperAdmin;
 use App\Models\User;
 use App\Services\UserAdminService;
+use Illuminate\Database\QueryException;
+use Illuminate\Validation\ValidationException;
 use Livewire\Component;
 use Livewire\WithPagination;
 
 class Index extends Component
 {
+    use DeletesAsSuperAdmin;
     use WithPagination;
 
     public string $search = '';
@@ -17,6 +21,24 @@ class Index extends Component
     {
         $admins->deactivate(auth()->user(), User::query()->findOrFail($userId));
         session()->flash('status', 'User deactivated.');
+    }
+
+    public function deleteEntry(int $id, UserAdminService $admins): void
+    {
+        $user = User::query()->findOrFail($id);
+        $this->ensureSuperAdmin();
+        try {
+            $admins->delete(auth()->user(), $user);
+        } catch (ValidationException $exception) {
+            $this->deletionBlocked($exception);
+
+            return;
+        } catch (QueryException) {
+            session()->flash('status', 'This entry is still linked to other records and was not deleted.');
+
+            return;
+        }
+        session()->flash('status', 'User removed.');
     }
 
     public function render()

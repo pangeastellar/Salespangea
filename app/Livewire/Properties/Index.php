@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Properties;
 
+use App\Livewire\Concerns\DeletesAsSuperAdmin;
 use App\Models\Agent;
 use App\Models\BusinessUnit;
 use App\Models\Property;
@@ -10,6 +11,7 @@ use Livewire\WithPagination;
 
 class Index extends Component
 {
+    use DeletesAsSuperAdmin;
     use WithPagination;
 
     public string $search = '';
@@ -26,6 +28,14 @@ class Index extends Component
     {
         if (in_array($property, ['search', 'type', 'floor', 'agentId', 'unitId'], true)) {
             $this->resetPage();
+        }
+    }
+
+    public function deleteEntry(int $id): void
+    {
+        $property = Property::query()->findOrFail($id);
+        if ($this->deleteModel($property)) {
+            session()->flash('status', 'Property removed.');
         }
     }
 

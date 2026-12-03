@@ -42,6 +42,11 @@
         @error('lead.email')
             <label class="md:col-span-2 flex items-center gap-2 text-sm text-amber-800"><input type="checkbox" wire:model="confirmDuplicate"> I have reviewed the duplicate and still want to save this lead.</label>
         @enderror
-        <div class="md:col-span-2"><button class="rounded-lg bg-teal-700 px-4 py-2 text-sm font-semibold text-white">Save lead</button></div>
+        <div class="flex flex-wrap gap-2 md:col-span-2">
+            <button class="rounded-lg bg-teal-700 px-4 py-2 text-sm font-semibold text-white">Save lead</button>
+            @if ($leadId)
+                <x-delete-entry class="px-4 py-2" />
+            @endif
+        </div>
     </form>
 </div>

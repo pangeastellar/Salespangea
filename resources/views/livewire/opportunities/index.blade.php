@@ -20,7 +20,7 @@
     @if ($mode === 'list')
         <div class="mt-4 overflow-x-auto rounded-2xl bg-white shadow-sm">
             <table class="min-w-full text-sm">
-                <thead class="bg-slate-50 text-left text-slate-500"><tr><th class="px-3 py-3">Opportunity</th><th>Account</th><th>Stage</th><th>Value</th><th>Probability</th><th>Close</th></tr></thead>
+                <thead class="bg-slate-50 text-left text-slate-500"><tr><th class="px-3 py-3">Opportunity</th><th>Account</th><th>Stage</th><th>Value</th><th>Probability</th><th>Close</th><th></th></tr></thead>
                 <tbody>
                     @forelse ($opportunities as $opportunity)
                         <tr class="border-t border-slate-100">
@@ -30,9 +30,10 @@
                             <td>{{ number_format((float) $opportunity->deal_value, 0) }}</td>
                             <td>{{ $opportunity->probability }}%</td>
                             <td>{{ optional($opportunity->expected_close_date)->toFormattedDateString() }}</td>
+                            <td class="px-3 py-3"><x-delete-entry :id="$opportunity->id" /></td>
                         </tr>
                     @empty
-                        <tr><td colspan="6" class="px-3 py-8 text-center text-slate-500">No opportunities yet.</td></tr>
+                        <tr><td colspan="7" class="px-3 py-8 text-center text-slate-500">No opportunities yet.</td></tr>
                     @endforelse
                 </tbody>
             </table>

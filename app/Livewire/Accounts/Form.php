@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Accounts;
 
+use App\Livewire\Concerns\DeletesAsSuperAdmin;
 use App\Models\Account;
 use App\Models\AccountType;
 use App\Models\BusinessUnit;
@@ -13,6 +14,8 @@ use Livewire\Component;
 
 class Form extends Component
 {
+    use DeletesAsSuperAdmin;
+
     public ?int $accountId = null;
 
     public array $account = [];
@@ -50,6 +53,17 @@ class Form extends Component
         session()->flash('status', 'Account saved.');
 
         return redirect()->route('accounts.show', $saved);
+    }
+
+    public function deleteEntry()
+    {
+        $account = Account::query()->findOrFail($this->accountId);
+        if (! $this->deleteModel($account)) {
+            return null;
+        }
+        session()->flash('status', 'Account removed.');
+
+        return redirect()->route('accounts.index');
     }
 
     public function render(AccountService $accounts)

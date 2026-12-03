@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Opportunities;
 
+use App\Livewire\Concerns\DeletesAsSuperAdmin;
 use App\Models\Account;
 use App\Models\Contact;
 use App\Models\Opportunity;
@@ -13,6 +14,8 @@ use Livewire\Component;
 
 class Form extends Component
 {
+    use DeletesAsSuperAdmin;
+
     public ?int $opportunityId = null;
 
     public array $opportunity = [];
@@ -62,6 +65,17 @@ class Form extends Component
         session()->flash('status', 'Opportunity saved.');
 
         return redirect()->route('opportunities.show', $saved);
+    }
+
+    public function deleteEntry()
+    {
+        $opportunity = Opportunity::query()->findOrFail($this->opportunityId);
+        if (! $this->deleteModel($opportunity)) {
+            return null;
+        }
+        session()->flash('status', 'Opportunity removed.');
+
+        return redirect()->route('opportunities.index');
     }
 
     public function render()

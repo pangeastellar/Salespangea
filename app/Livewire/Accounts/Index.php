@@ -2,15 +2,25 @@
 
 namespace App\Livewire\Accounts;
 
+use App\Livewire\Concerns\DeletesAsSuperAdmin;
 use App\Models\Account;
 use Livewire\Component;
 use Livewire\WithPagination;
 
 class Index extends Component
 {
+    use DeletesAsSuperAdmin;
     use WithPagination;
 
     public string $search = '';
+
+    public function deleteEntry(int $id): void
+    {
+        $account = Account::query()->findOrFail($id);
+        if ($this->deleteModel($account)) {
+            session()->flash('status', 'Account removed.');
+        }
+    }
 
     public function render()
     {

@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Leads;
 
+use App\Livewire\Concerns\DeletesAsSuperAdmin;
 use App\Models\BusinessUnit;
 use App\Models\Lead;
 use App\Models\LeadSource;
@@ -9,11 +10,13 @@ use App\Models\LeadStage;
 use App\Models\MetaCampaign;
 use App\Models\User;
 use App\Services\LeadService;
+use Illuminate\Validation\ValidationException;
 use Livewire\Component;
 use Livewire\WithPagination;
 
 class Index extends Component
 {
+    use DeletesAsSuperAdmin;
     use WithPagination;
 
     public string $search = '';
@@ -65,6 +68,20 @@ class Index extends Component
         $count = $leads->bulkStatus(auth()->user(), $this->selected, (int) $this->bulkStageId);
         $this->selected = [];
         session()->flash('status', $count.' lead(s) updated.');
+    }
+
+    public function deleteEntry(int $id, LeadService $leads): void
+    {
+        $lead = Lead::query()->findOrFail($id);
+        $this->ensureSuperAdmin();
+        try {
+            $leads->delete(auth()->user(), $lead);
+        } catch (ValidationException $exception) {
+            $this->deletionBlocked($exception);
+
+            return;
+        }
+        session()->flash('status', 'Lead deleted.');
     }
 
     public function render()

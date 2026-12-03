@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Properties;
 
+use App\Livewire\Concerns\DeletesAsSuperAdmin;
 use App\Models\Agent;
 use App\Models\Document;
 use App\Models\Property;
@@ -13,6 +14,7 @@ use Livewire\WithFileUploads;
 
 class Form extends Component
 {
+    use DeletesAsSuperAdmin;
     use WithFileUploads;
 
     public ?int $propertyId = null;
@@ -144,6 +146,17 @@ class Form extends Component
         session()->flash('status', 'Property saved.');
 
         return redirect()->route('properties.show', $saved);
+    }
+
+    public function deleteEntry()
+    {
+        $property = Property::query()->findOrFail($this->propertyId);
+        if (! $this->deleteModel($property)) {
+            return null;
+        }
+        session()->flash('status', 'Property removed.');
+
+        return redirect()->route('properties.index');
     }
 
     public function render()

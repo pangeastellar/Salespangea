@@ -49,6 +49,7 @@
                     <th>Rent</th>
                     <th>Area</th>
                     <th>Last discussion</th>
+                    <th></th>
                 </tr>
             </thead>
             <tbody>
@@ -65,9 +66,10 @@
                         <td>{{ number_format((float) $property->rent_asking, 0) }}@if ($property->negotiable) <span class="text-xs text-slate-500">negotiable</span>@endif</td>
                         <td>{{ number_format((float) $property->area_sqft, 0) }} {{ $property->area_unit ? (\App\Models\Property::AREA_UNITS[$property->area_unit] ?? $property->area_unit) : 'sq ft' }}</td>
                         <td class="max-w-xs truncate">{{ $property->latestDiscussion?->body }}</td>
+                        <td class="px-3 py-3"><x-delete-entry :id="$property->id" /></td>
                     </tr>
                 @empty
-                    <tr><td colspan="8" class="px-3 py-8 text-center text-slate-500">No properties yet.</td></tr>
+                    <tr><td colspan="9" class="px-3 py-8 text-center text-slate-500">No properties yet.</td></tr>
                 @endforelse
             </tbody>
         </table>

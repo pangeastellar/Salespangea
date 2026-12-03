@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Leads;
 
+use App\Livewire\Concerns\DeletesAsSuperAdmin;
 use App\Models\BusinessUnit;
 use App\Models\Industry;
 use App\Models\Lead;
@@ -10,10 +11,13 @@ use App\Models\LeadStage;
 use App\Models\User;
 use App\Services\CustomFieldService;
 use App\Services\LeadService;
+use Illuminate\Validation\ValidationException;
 use Livewire\Component;
 
 class Form extends Component
 {
+    use DeletesAsSuperAdmin;
+
     public ?int $leadId = null;
 
     public array $lead = [];
@@ -91,6 +95,22 @@ class Form extends Component
         session()->flash('status', 'Lead saved.');
 
         return redirect()->route('leads.show', $saved);
+    }
+
+    public function deleteEntry(LeadService $leads)
+    {
+        $lead = Lead::query()->findOrFail($this->leadId);
+        $this->ensureSuperAdmin();
+        try {
+            $leads->delete(auth()->user(), $lead);
+        } catch (ValidationException $exception) {
+            $this->deletionBlocked($exception);
+
+            return null;
+        }
+        session()->flash('status', 'Lead deleted.');
+
+        return redirect()->route('leads.index');
     }
 
     public function render()

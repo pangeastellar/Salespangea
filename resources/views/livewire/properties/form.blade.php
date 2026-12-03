@@ -140,6 +140,11 @@
                 </ul>
             </div>
         @endif
-        <div><button class="rounded-lg bg-teal-700 px-4 py-2 text-sm font-semibold text-white">Save property</button></div>
+        <div class="flex flex-wrap gap-2">
+            <button class="rounded-lg bg-teal-700 px-4 py-2 text-sm font-semibold text-white">Save property</button>
+            @if ($propertyId)
+                <x-delete-entry class="px-4 py-2" />
+            @endif
+        </div>
     </form>
 </div>

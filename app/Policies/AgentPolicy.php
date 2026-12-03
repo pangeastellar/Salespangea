@@ -4,6 +4,7 @@ namespace App\Policies;
 
 use App\Models\Agent;
 use App\Models\User;
+use App\Support\Roles;
 
 class AgentPolicy
 {
@@ -29,7 +30,7 @@ class AgentPolicy
 
     public function delete(User $user, Agent $agent): bool
     {
-        return $user->can('agents.delete') && $this->visible($user, $agent);
+        return $user->hasRole(Roles::SUPER_ADMIN) && $this->visible($user, $agent);
     }
 
     private function visible(User $user, Agent $agent): bool

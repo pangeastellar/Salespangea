@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Opportunities;
 
+use App\Livewire\Concerns\DeletesAsSuperAdmin;
 use App\Models\Opportunity;
 use App\Models\OpportunityStage;
 use App\Services\OpportunityService;
@@ -10,6 +11,7 @@ use Livewire\WithPagination;
 
 class Index extends Component
 {
+    use DeletesAsSuperAdmin;
     use WithPagination;
 
     public string $mode = 'list';
@@ -39,6 +41,14 @@ class Index extends Component
     {
         $opportunities->moveStage(auth()->user(), Opportunity::query()->findOrFail($this->pendingId), (int) $this->pendingStage, $this->lostReason);
         $this->reset(['pendingId', 'pendingStage', 'lostReason']);
+    }
+
+    public function deleteEntry(int $id): void
+    {
+        $opportunity = Opportunity::query()->findOrFail($id);
+        if ($this->deleteModel($opportunity)) {
+            session()->flash('status', 'Opportunity removed.');
+        }
     }
 
     public function render()

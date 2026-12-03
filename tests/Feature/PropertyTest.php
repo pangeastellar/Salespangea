@@ -100,6 +100,44 @@ it('hides a property from another business unit', function () {
     expect(Document::query()->count())->toBe(0);
 });
 
+it('lets only a super admin delete a property from the list and the edit form', function () {
+    $admin = propertyUser(Roles::ADMIN, $this->pfl->id);
+    $super = propertyUser(Roles::SUPER_ADMIN);
+    $agent = propertyAgent($this->pfl->id, $admin->id);
+    $listed = Property::query()->create([
+        'business_unit_id' => $this->pfl->id,
+        'owner_id' => $admin->id,
+        'agent_id' => $agent->id,
+        'name' => 'Listed Shop',
+        'location' => 'CG Road',
+        'type' => 'shop_showroom',
+        'floor' => 'Ground',
+        'area_sqft' => 500,
+        'rent_asking' => 40000,
+        'status' => 'available',
+    ]);
+    $edited = Property::query()->create([
+        'business_unit_id' => $this->pfl->id,
+        'owner_id' => $admin->id,
+        'agent_id' => $agent->id,
+        'name' => 'Edited Shop',
+        'location' => 'SG Highway',
+        'type' => 'office_space',
+        'floor' => '1st',
+        'area_sqft' => 800,
+        'rent_asking' => 60000,
+        'status' => 'available',
+    ]);
+
+    Livewire::actingAs($admin)->test(PropertyIndex::class)->assertDontSee('>Delete<', false)->call('deleteEntry', $listed->id)->assertForbidden();
+    Livewire::actingAs($super)->test(PropertyIndex::class)->assertSee('Delete')->call('deleteEntry', $listed->id);
+    Livewire::actingAs($admin)->test(PropertyForm::class, ['record' => $edited])->call('deleteEntry')->assertForbidden();
+    Livewire::actingAs($super)->test(PropertyForm::class, ['record' => $edited])->assertSee('Delete')->call('deleteEntry')->assertRedirect(route('properties.index'));
+
+    expect(Property::query()->whereKey($listed->id)->exists())->toBeFalse()
+        ->and(Property::query()->whereKey($edited->id)->exists())->toBeFalse();
+});
+
 function propertyUser(string $role, ?int $unitId = null): User
 {
     $user = User::factory()->create([

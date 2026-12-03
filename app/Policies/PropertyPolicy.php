@@ -4,6 +4,7 @@ namespace App\Policies;
 
 use App\Models\Property;
 use App\Models\User;
+use App\Support\Roles;
 
 class PropertyPolicy
 {
@@ -29,7 +30,7 @@ class PropertyPolicy
 
     public function delete(User $user, Property $property): bool
     {
-        return $user->can('properties.delete') && $this->visible($user, $property);
+        return $user->hasRole(Roles::SUPER_ADMIN) && $this->visible($user, $property);
     }
 
     private function visible(User $user, Property $property): bool

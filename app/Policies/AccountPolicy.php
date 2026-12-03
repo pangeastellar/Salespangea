@@ -4,6 +4,7 @@ namespace App\Policies;
 
 use App\Models\Account;
 use App\Models\User;
+use App\Support\Roles;
 
 class AccountPolicy
 {
@@ -29,7 +30,7 @@ class AccountPolicy
 
     public function delete(User $user, Account $account): bool
     {
-        return $user->can('accounts.delete') && $this->visible($user, $account);
+        return $user->hasRole(Roles::SUPER_ADMIN) && $this->visible($user, $account);
     }
 
     private function visible(User $user, Account $account): bool

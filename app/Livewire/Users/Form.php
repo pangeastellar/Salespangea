@@ -2,16 +2,21 @@
 
 namespace App\Livewire\Users;
 
+use App\Livewire\Concerns\DeletesAsSuperAdmin;
 use App\Models\BusinessUnit;
 use App\Models\User;
 use App\Services\UserAdminService;
 use App\Support\Permissions;
 use App\Support\Roles;
+use Illuminate\Database\QueryException;
+use Illuminate\Validation\ValidationException;
 use Livewire\Component;
 use Spatie\Permission\Models\Role;
 
 class Form extends Component
 {
+    use DeletesAsSuperAdmin;
+
     public ?int $userId = null;
 
     public array $user = [];
@@ -59,6 +64,26 @@ class Form extends Component
         $record = $this->userId ? User::query()->findOrFail($this->userId) : null;
         $admins->save(auth()->user(), array_merge($this->user, ['permissions' => $this->permissions]), $record);
         session()->flash('status', 'User saved.');
+
+        return redirect()->route('users.index');
+    }
+
+    public function deleteEntry(UserAdminService $admins)
+    {
+        $user = User::query()->findOrFail($this->userId);
+        $this->ensureSuperAdmin();
+        try {
+            $admins->delete(auth()->user(), $user);
+        } catch (ValidationException $exception) {
+            $this->deletionBlocked($exception);
+
+            return null;
+        } catch (QueryException) {
+            session()->flash('status', 'This entry is still linked to other records and was not deleted.');
+
+            return null;
+        }
+        session()->flash('status', 'User removed.');
 
         return redirect()->route('users.index');
     }

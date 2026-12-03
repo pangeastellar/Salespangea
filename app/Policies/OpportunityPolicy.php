@@ -4,6 +4,7 @@ namespace App\Policies;
 
 use App\Models\Opportunity;
 use App\Models\User;
+use App\Support\Roles;
 
 class OpportunityPolicy
 {
@@ -37,7 +38,7 @@ class OpportunityPolicy
 
     public function delete(User $user, Opportunity $opportunity): bool
     {
-        return $user->can('opportunities.delete') && $this->visible($user, $opportunity);
+        return $user->hasRole(Roles::SUPER_ADMIN) && $this->visible($user, $opportunity);
     }
 
     public function assign(User $user, Opportunity $opportunity): bool

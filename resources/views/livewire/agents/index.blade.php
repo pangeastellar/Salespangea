@@ -49,6 +49,7 @@
                     <th>State</th>
                     <th>Work location</th>
                     <th>Unit</th>
+                    <th></th>
                 </tr>
             </thead>
             <tbody>
@@ -64,9 +65,10 @@
                         <td>{{ $agent->state }}</td>
                         <td>{{ $agent->work_location }}</td>
                         <td>{{ $agent->businessUnit?->code }}</td>
+                        <td class="px-3 py-3"><x-delete-entry :id="$agent->id" /></td>
                     </tr>
                 @empty
-                    <tr><td colspan="7" class="px-3 py-8 text-center text-slate-500">No agents yet.</td></tr>
+                    <tr><td colspan="8" class="px-3 py-8 text-center text-slate-500">No agents yet.</td></tr>
                 @endforelse
             </tbody>
         </table>

@@ -4,6 +4,7 @@ namespace App\Policies;
 
 use App\Models\Contact;
 use App\Models\User;
+use App\Support\Roles;
 
 class ContactPolicy
 {
@@ -29,6 +30,6 @@ class ContactPolicy
 
     public function delete(User $user, Contact $contact): bool
     {
-        return $user->can('contacts.delete') && $contact->account && $user->can('view', $contact->account);
+        return $user->hasRole(Roles::SUPER_ADMIN) && $contact->account && $user->can('view', $contact->account);
     }
 }

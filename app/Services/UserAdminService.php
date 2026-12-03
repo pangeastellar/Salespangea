@@ -4,7 +4,7 @@ namespace App\Services;
 
 use App\Models\User;
 use App\Support\Roles;
-use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 use Spatie\Permission\Models\Role;
 
@@ -93,7 +93,20 @@ class UserAdminService
         $user->update(['is_active' => false]);
     }
 
-    private function permissionNames(array $permissions): \Illuminate\Support\Collection
+    public function delete(User $actor, User $user): void
+    {
+        abort_unless($actor->hasRole(Roles::SUPER_ADMIN), 403);
+        if ($user->is($actor)) {
+            throw ValidationException::withMessages(['user' => 'You cannot delete your own account.']);
+        }
+        if ($user->isLastActiveSuperAdmin()) {
+            throw ValidationException::withMessages(['user' => 'The last active Super Admin cannot be deleted.']);
+        }
+
+        $user->delete();
+    }
+
+    private function permissionNames(array $permissions): Collection
     {
         $names = collect();
 

@@ -38,7 +38,7 @@
     <div class="mt-4 overflow-x-auto rounded-2xl bg-white shadow-sm">
         <table class="min-w-full text-sm">
             <thead class="bg-slate-50 text-left text-slate-500"><tr>
-                <th class="px-3 py-3"></th><th class="px-3 py-3">Lead</th><th>Company</th><th>Channel</th><th>Campaign</th><th>Stage</th><th>Owner</th><th>Unit</th><th>Created</th>
+                <th class="px-3 py-3"></th><th class="px-3 py-3">Lead</th><th>Company</th><th>Channel</th><th>Campaign</th><th>Stage</th><th>Owner</th><th>Unit</th><th>Created</th><th></th>
             </tr></thead>
             <tbody>
                 @forelse ($leads as $lead)
@@ -58,9 +58,10 @@
                         <td>{{ $lead->owner?->name }}</td>
                         <td>{{ $lead->businessUnit?->code }}</td>
                         <td>{{ $lead->created_at->toFormattedDateString() }}</td>
+                        <td class="px-3 py-3"><x-delete-entry :id="$lead->id" /></td>
                     </tr>
                 @empty
-                    <tr><td colspan="9" class="px-3 py-8 text-center text-slate-500">No leads match these filters.</td></tr>
+                    <tr><td colspan="10" class="px-3 py-8 text-center text-slate-500">No leads match these filters.</td></tr>
                 @endforelse
             </tbody>
         </table>

@@ -43,6 +43,11 @@
         @endif
         <x-field label="Owner" name="agent.owner_id"><select wire:model="agent.owner_id" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">@foreach ($owners as $owner)<option value="{{ $owner->id }}">{{ $owner->name }}</option>@endforeach</select></x-field>
         <div class="md:col-span-2"><x-field label="Description" name="agent.description"><textarea wire:model="agent.description" rows="3" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></textarea></x-field></div>
-        <div class="md:col-span-2"><button class="rounded-lg bg-teal-700 px-4 py-2 text-sm font-semibold text-white">Save agent</button></div>
+        <div class="flex flex-wrap gap-2 md:col-span-2">
+            <button class="rounded-lg bg-teal-700 px-4 py-2 text-sm font-semibold text-white">Save agent</button>
+            @if ($agentId)
+                <x-delete-entry class="px-4 py-2" />
+            @endif
+        </div>
     </form>
 </div>

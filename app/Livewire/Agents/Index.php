@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Agents;
 
+use App\Livewire\Concerns\DeletesAsSuperAdmin;
 use App\Models\Agent;
 use App\Models\BusinessUnit;
 use App\Models\User;
@@ -11,6 +12,7 @@ use Livewire\WithPagination;
 
 class Index extends Component
 {
+    use DeletesAsSuperAdmin;
     use WithPagination;
 
     public string $search = '';
@@ -33,6 +35,17 @@ class Index extends Component
 
         if (in_array($property, ['search', 'state', 'city', 'workLocation', 'ownerId', 'unitId'], true)) {
             $this->resetPage();
+        }
+    }
+
+    public function deleteEntry(int $id): void
+    {
+        $agent = Agent::query()->findOrFail($id);
+        $this->ensureSuperAdmin();
+        $this->authorize('delete', $agent);
+        $agent->properties()->get()->each->delete();
+        if ($this->deleteModel($agent)) {
+            session()->flash('status', 'Agent removed.');
         }
     }
 
