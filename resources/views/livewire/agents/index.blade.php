@@ -42,6 +42,7 @@
         <table class="min-w-full text-sm">
             <thead class="bg-slate-50 text-left text-slate-500">
                 <tr>
+                    <th class="px-3 py-3">#</th>
                     <th class="px-3 py-3">Agent</th>
                     <th>Phone</th>
                     <th>Email</th>
@@ -55,6 +56,7 @@
             <tbody>
                 @forelse ($agents as $agent)
                     <tr class="border-t border-slate-100">
+                        <td class="px-3 py-3 tabular-nums text-slate-500">{{ $agents->firstItem() + $loop->index }}</td>
                         <td class="px-3 py-3">
                             <a class="font-medium text-teal-800" href="{{ route('agents.show', $agent) }}">{{ $agent->full_name }}</a>
                             <div class="text-xs text-slate-500">{{ $agent->reference }}</div>
@@ -68,7 +70,7 @@
                         <td class="px-3 py-3"><x-delete-entry :id="$agent->id" /></td>
                     </tr>
                 @empty
-                    <tr><td colspan="8" class="px-3 py-8 text-center text-slate-500">No agents yet.</td></tr>
+                    <tr><td colspan="9" class="px-3 py-8 text-center text-slate-500">No agents yet.</td></tr>
                 @endforelse
             </tbody>
         </table>

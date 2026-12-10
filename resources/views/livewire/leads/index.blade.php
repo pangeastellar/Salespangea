@@ -60,6 +60,7 @@
     <div class="mt-4 overflow-x-auto rounded-2xl bg-white shadow-sm">
         <table class="min-w-full text-sm">
             <thead class="bg-slate-50 text-left text-slate-500"><tr>
+                <th class="px-3 py-3">#</th>
                 <th class="px-3 py-3">
                     <input type="checkbox" wire:click.prevent="togglePageSelection" @checked($pageSelected) aria-label="Select all on this page">
                 </th><th class="px-3 py-3">Lead</th><th>Company</th><th>Channel</th><th>Campaign</th><th>Stage</th><th>Owner</th><th>Unit</th><th>Created</th><th></th>
@@ -67,6 +68,7 @@
             <tbody>
                 @forelse ($leads as $lead)
                     <tr class="border-t border-slate-100">
+                        <td class="px-3 py-3 tabular-nums text-slate-500">{{ $leads->firstItem() + $loop->index }}</td>
                         <td class="px-3 py-3"><input type="checkbox" value="{{ $lead->id }}" wire:model="selected"></td>
                         <td class="px-3 py-3">
                             <a href="{{ route('leads.show', $lead) }}" class="font-medium text-teal-800">{{ $lead->full_name }}</a>
@@ -85,7 +87,7 @@
                         <td class="px-3 py-3"><x-delete-entry :id="$lead->id" /></td>
                     </tr>
                 @empty
-                    <tr><td colspan="10" class="px-3 py-8 text-center text-slate-500">No leads match these filters.</td></tr>
+                    <tr><td colspan="11" class="px-3 py-8 text-center text-slate-500">No leads match these filters.</td></tr>
                 @endforelse
             </tbody>
         </table>

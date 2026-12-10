@@ -44,6 +44,7 @@
         <table class="min-w-full text-sm">
             <thead class="bg-slate-50 text-left text-slate-500">
                 <tr>
+                    <th class="px-3 py-3">#</th>
                     <th class="px-3 py-3">Property</th>
                     <th>Agent</th>
                     <th>Location</th>
@@ -58,6 +59,7 @@
             <tbody>
                 @forelse ($properties as $property)
                     <tr class="border-t border-slate-100">
+                        <td class="px-3 py-3 tabular-nums text-slate-500">{{ $properties->firstItem() + $loop->index }}</td>
                         <td class="px-3 py-3">
                             <a class="font-medium text-teal-800" href="{{ route('properties.show', $property) }}">{{ $property->name }}</a>
                             <div class="text-xs text-slate-500">{{ $property->reference }}</div>
@@ -72,7 +74,7 @@
                         <td class="px-3 py-3"><x-delete-entry :id="$property->id" /></td>
                     </tr>
                 @empty
-                    <tr><td colspan="9" class="px-3 py-8 text-center text-slate-500">No properties yet.</td></tr>
+                    <tr><td colspan="10" class="px-3 py-8 text-center text-slate-500">No properties yet.</td></tr>
                 @endforelse
             </tbody>
         </table>

@@ -6,10 +6,11 @@
     <input wire:model.live.debounce.300ms="search" placeholder="Search users" class="mt-4 w-full max-w-md rounded-lg border border-slate-300 px-3 py-2 text-sm">
     <div class="mt-4 overflow-x-auto rounded-2xl bg-white shadow-sm">
         <table class="min-w-full text-sm">
-            <thead class="bg-slate-50 text-left text-slate-500"><tr><th class="px-3 py-3">Name</th><th>Role</th><th>Unit</th><th>Status</th><th></th></tr></thead>
+            <thead class="bg-slate-50 text-left text-slate-500"><tr><th class="px-3 py-3">#</th><th class="px-3 py-3">Name</th><th>Role</th><th>Unit</th><th>Status</th><th></th></tr></thead>
             <tbody>
                 @foreach ($users as $user)
                     <tr class="border-t border-slate-100">
+                        <td class="px-3 py-3 tabular-nums text-slate-500">{{ $users->firstItem() + $loop->index }}</td>
                         <td class="px-3 py-3"><a class="font-medium text-teal-800" href="{{ route('users.edit', $user) }}">{{ $user->name }}</a><div class="text-xs text-slate-500">{{ $user->email }}</div></td>
                         <td>{{ $user->roles->pluck('name')->join(', ') }}</td>
                         <td>{{ $user->businessUnit?->code ?: 'All' }}</td>

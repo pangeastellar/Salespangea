@@ -12,12 +12,12 @@
     </div>
     <div class="mt-4 rounded-2xl bg-white p-5 shadow-sm">
         <table class="min-w-full text-sm">
-            <thead class="text-left text-slate-500"><tr><th class="py-2">Stage</th><th>Deals</th><th>Value</th><th>Weighted</th></tr></thead>
+            <thead class="text-left text-slate-500"><tr><th class="py-2">#</th><th class="py-2">Stage</th><th>Deals</th><th>Value</th><th>Weighted</th></tr></thead>
             <tbody>
                 @forelse ($summary['stages'] as $stage)
-                    <tr class="border-t border-slate-100"><td class="py-2">{{ $stage['name'] }}</td><td>{{ $stage['count'] }}</td><td>{{ number_format($stage['value'], 0) }}</td><td>{{ number_format($stage['weighted'], 0) }}</td></tr>
+                    <tr class="border-t border-slate-100"><td class="py-2 tabular-nums text-slate-500">{{ $loop->iteration }}</td><td class="py-2">{{ $stage['name'] }}</td><td>{{ $stage['count'] }}</td><td>{{ number_format($stage['value'], 0) }}</td><td>{{ number_format($stage['weighted'], 0) }}</td></tr>
                 @empty
-                    <tr><td colspan="4" class="py-4 text-slate-500">No open pipeline.</td></tr>
+                    <tr><td colspan="5" class="py-4 text-slate-500">No open pipeline.</td></tr>
                 @endforelse
             </tbody>
         </table>
