@@ -2,9 +2,13 @@
     <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
             <h1 class="text-2xl font-semibold">Import leads</h1>
-            <p class="text-sm text-slate-500">Upload a Meta Ads CSV. Campaign, phone, email, name, created time, and source are saved. The property questions go in the description.</p>
+            <p class="text-sm text-slate-500">Upload a Meta Ads CSV or the SalesPangea sample. Created date is required (YYYY-MM-DD or 2026-11-27T23:43:13+05:30). A Meta file still needs Facebook or Instagram as platform.</p>
         </div>
         <a href="{{ route('leads.index') }}" class="rounded-lg border border-slate-300 px-4 py-2 text-sm">Back to leads</a>
+    </div>
+
+    <div class="mt-6">
+        <a href="{{ route('leads.import.sample') }}" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold">Download sample CSV</a>
     </div>
 
     <form wire:submit="save" class="mt-6 grid max-w-xl gap-4 rounded-2xl bg-white p-6 shadow-sm">
@@ -35,6 +39,7 @@
             @error('ownerId') <span class="mt-1 block text-red-600">{{ $message }}</span> @enderror
         </label>
         <button class="w-fit rounded-lg bg-teal-700 px-4 py-2 text-sm font-semibold text-white" wire:loading.attr="disabled">Import</button>
+        <p class="text-xs text-slate-500">Sample columns: name, campaign_name, email, mobile, created_date, source, city, description. The sample has one row for each active lead source. Business unit comes from the field above, not from the file.</p>
     </form>
 
     @if ($result)

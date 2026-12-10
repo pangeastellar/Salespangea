@@ -56,7 +56,7 @@ CSV
         ->and($rohit->lead_campaign)->toBe('south ex location campaign')
         ->and($rohit->external_platform)->toBe('instagram')
         ->and($rohit->external_id)->toBe('111')
-        ->and($rohit->lead_source_id)->toBe(LeadSource::query()->where('slug', 'meta-ads')->value('id'))
+        ->and($rohit->lead_source_id)->toBe(LeadSource::query()->where('slug', 'ig')->value('id'))
         ->and($rohit->created_at->equalTo(Carbon::parse('2026-11-27T23:43:13+05:30')))->toBeTrue()
         ->and($rohit->description)->toContain('Are you the property owner or a broker/agent?: real_estate_agent')
         ->and($rohit->description)->toContain('Exact property location / market / sector: South Delhi')
@@ -66,7 +66,8 @@ CSV
     expect($ankush->first_name)->toBe('ANKUSH')
         ->and($ankush->last_name)->toBe('KAPOOR')
         ->and($ankush->duplicate_of_id)->toBe($existing->id)
-        ->and($ankush->external_platform)->toBe('facebook');
+        ->and($ankush->external_platform)->toBe('facebook')
+        ->and($ankush->lead_source_id)->toBe(LeadSource::query()->where('slug', 'fb')->value('id'));
 
     $again = app(LeadCsvImporter::class)->import($admin, csvFile(<<<'CSV'
 id	created_time	campaign_name	platform	email	full_name	phone_number
@@ -80,13 +81,63 @@ CSV
         ->and($rohit->last_name)->toBe('Shah');
 });
 
+it('downloads a sample csv with the salespangea columns', function () {
+    $admin = csvUser(Roles::ADMIN, $this->pangea->id);
+
+    $response = $this->actingAs($admin)->get(route('leads.import.sample'));
+
+    $response->assertOk()
+        ->assertHeader('content-disposition', 'attachment; filename="lead-import-sample.csv"');
+    expect($response->getContent())->toContain('name,campaign_name,email,mobile,created_date,source,city,description')
+        ->and($response->getContent())->not->toContain('business_unit')
+        ->and($response->getContent())->toContain('Website')
+        ->and($response->getContent())->toContain('Referral')
+        ->and($response->getContent())->toContain('Cold Call')
+        ->and($response->getContent())->toContain('Walk-in')
+        ->and($response->getContent())->toContain('Event')
+        ->and($response->getContent())->not->toContain('Meta Ads')
+        ->and($response->getContent())->toContain('FB')
+        ->and($response->getContent())->toContain('IG')
+        ->and($response->getContent())->toContain('Google Ads')
+        ->and($response->getContent())->toContain('Other');
+
+    $this->actingAs(csvUser(Roles::MANAGEMENT))->get(route('leads.import.sample'))->assertForbidden();
+});
+
+it('imports the sample csv columns including source, city, and description into the form unit', function () {
+    $admin = csvUser(Roles::ADMIN, $this->pangea->id);
+
+    $result = app(LeadCsvImporter::class)->import($admin, csvFile(<<<'CSV'
+name,campaign_name,email,mobile,created_date,source,city,description
+Rohit Sharma,South Ex location,rohit-sample@example.com,9876543210,2026-11-27,Website,Ahmedabad,Interested in ground floor shop
+CSV
+    ), $this->pangea->id, $admin->id);
+
+    expect($result['created'])->toBe(1)
+        ->and($result['skipped'])->toBe([]);
+
+    $lead = Lead::withoutGlobalScopes()->where('email', 'rohit-sample@example.com')->first();
+    expect($lead)->not->toBeNull()
+        ->and($lead->first_name)->toBe('Rohit')
+        ->and($lead->last_name)->toBe('Sharma')
+        ->and($lead->mobile)->toBe('9876543210')
+        ->and($lead->campaign_name)->toBe('South Ex location')
+        ->and($lead->city)->toBe('Ahmedabad')
+        ->and($lead->description)->toBe('Interested in ground floor shop')
+        ->and($lead->business_unit_id)->toBe($this->pangea->id)
+        ->and($lead->lead_source_id)->toBe(LeadSource::query()->where('slug', 'website')->value('id'))
+        ->and($lead->created_at->toDateString())->toBe('2026-11-27')
+        ->and($lead->external_platform)->toBeNull();
+});
+
 it('shows the import page to someone who can create leads', function () {
     $admin = csvUser(Roles::ADMIN, $this->pangea->id);
 
     Livewire::actingAs($admin)
         ->test(Import::class)
         ->assertOk()
-        ->assertSee('Import leads');
+        ->assertSee('Import leads')
+        ->assertSee('Download sample CSV');
 });
 
 it('accepts the csv upload from the import form', function () {

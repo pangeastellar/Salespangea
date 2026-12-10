@@ -38,11 +38,11 @@
                     <select wire:model.live="assignTo" class="rounded-lg border border-slate-300 px-3 py-2"><option value="">Owner</option>@foreach ($owners as $owner)<option value="{{ $owner->id }}">{{ $owner->name }}</option>@endforeach</select>
                 @endcan
                 @can('leads.edit')
-                    <select wire:model.live="bulkChannel" class="rounded-lg border border-slate-300 px-3 py-2"><option value="">Channel</option><option value="facebook">Facebook</option><option value="instagram">Instagram</option></select>
+                    <select wire:model.live="bulkSourceId" class="rounded-lg border border-slate-300 px-3 py-2"><option value="">Source</option>@foreach ($sources as $source)<option value="{{ $source->id }}">{{ $source->name }}</option>@endforeach</select>
                     @if ($units->isNotEmpty())
                         <select wire:model.live="bulkUnitId" class="rounded-lg border border-slate-300 px-3 py-2"><option value="">Business unit</option>@foreach ($units as $unit)<option value="{{ $unit->id }}">{{ $unit->name }}</option>@endforeach</select>
                     @endif
-                    <select wire:model.live="bulkCampaignId" class="rounded-lg border border-slate-300 px-3 py-2"><option value="">Campaign</option>@foreach ($campaigns as $campaign)<option value="{{ $campaign->id }}">{{ $campaign->name }}</option>@endforeach</select>
+                    <select wire:model.live="bulkCampaign" class="rounded-lg border border-slate-300 px-3 py-2"><option value="">Campaign</option>@foreach ($bulkCampaigns as $campaign)<option value="{{ $campaign }}">{{ $campaign }}</option>@endforeach</select>
                     <select wire:model.live="bulkPriority" class="rounded-lg border border-slate-300 px-3 py-2"><option value="">Priority</option>@foreach (['low','medium','high','urgent'] as $item)<option value="{{ $item }}">{{ ucfirst($item) }}</option>@endforeach</select>
                     <select wire:model.live="bulkStageId" class="rounded-lg border border-slate-300 px-3 py-2"><option value="">Stage</option>@foreach ($stages->where('is_converted', false) as $stage)<option value="{{ $stage->id }}">{{ $stage->name }}</option>@endforeach</select>
                 @endcan
@@ -63,7 +63,7 @@
                 <th class="px-3 py-3">#</th>
                 <th class="px-3 py-3">
                     <input type="checkbox" wire:click.prevent="togglePageSelection" @checked($pageSelected) aria-label="Select all on this page">
-                </th><th class="px-3 py-3">Lead</th><th>Company</th><th>Channel</th><th>Campaign</th><th>Stage</th><th>Owner</th><th>Unit</th><th>Created</th><th></th>
+                </th><th class="px-3 py-3">Lead</th><th>Source</th><th>Campaign</th><th>Stage</th><th>Owner</th><th>Unit</th><th>Created</th><th></th>
             </tr></thead>
             <tbody>
                 @forelse ($leads as $lead)
@@ -77,8 +77,7 @@
                                 <div class="text-xs font-medium text-amber-700">Duplicate of {{ $lead->duplicateOf->reference }}</div>
                             @endif
                         </td>
-                        <td>{{ $lead->company_name }}</td>
-                        <td>{{ $lead->external_platform === 'facebook' ? 'Facebook' : ($lead->external_platform === 'instagram' ? 'Instagram' : '') }}</td>
+                        <td>{{ $lead->source?->name }}</td>
                         <td>{{ $lead->campaign_name }}</td>
                         <td>{{ $lead->stage?->name }}</td>
                         <td>{{ $lead->owner?->name }}</td>
@@ -87,7 +86,7 @@
                         <td class="px-3 py-3"><x-delete-entry :id="$lead->id" /></td>
                     </tr>
                 @empty
-                    <tr><td colspan="11" class="px-3 py-8 text-center text-slate-500">No leads match these filters.</td></tr>
+                    <tr><td colspan="10" class="px-3 py-8 text-center text-slate-500">No leads match these filters.</td></tr>
                 @endforelse
             </tbody>
         </table>

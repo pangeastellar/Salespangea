@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\BusinessUnit;
 use App\Models\Lead;
+use App\Models\LeadSource;
 use App\Models\LeadStage;
 use App\Models\MetaCampaign;
 use App\Models\User;
@@ -138,14 +139,14 @@ class LeadService
 
     /**
      * @param  list<int|string>  $ids
-     * @param  array{owner_id?: mixed, channel?: mixed, business_unit_id?: mixed, campaign_id?: mixed, priority?: mixed, stage_id?: mixed}  $changes
+     * @param  array{owner_id?: mixed, source_id?: mixed, business_unit_id?: mixed, campaign_name?: mixed, priority?: mixed, stage_id?: mixed}  $changes
      */
     public function bulkUpdate(User $actor, array $ids, array $changes): int
     {
         $ownerId = $this->optionalId($changes['owner_id'] ?? null);
-        $channel = $this->nullableString($changes['channel'] ?? null);
+        $sourceId = $this->optionalId($changes['source_id'] ?? null);
         $unitId = $this->optionalId($changes['business_unit_id'] ?? null);
-        $campaignId = $this->optionalId($changes['campaign_id'] ?? null);
+        $campaignName = $this->nullableString($changes['campaign_name'] ?? null);
         $priority = $this->nullableString($changes['priority'] ?? null);
         $stageId = $this->optionalId($changes['stage_id'] ?? null);
 
@@ -155,15 +156,15 @@ class LeadService
         if ($unitId !== null && ! $actor->canAccessAllUnits()) {
             $unitId = null;
         }
-        if (($channel !== null || $unitId !== null || $campaignId !== null || $priority !== null || $stageId !== null) && ! $actor->can('leads.edit')) {
-            $channel = null;
+        if (($sourceId !== null || $unitId !== null || $campaignName !== null || $priority !== null || $stageId !== null) && ! $actor->can('leads.edit')) {
+            $sourceId = null;
             $unitId = null;
-            $campaignId = null;
+            $campaignName = null;
             $priority = null;
             $stageId = null;
         }
 
-        if ($ownerId === null && $channel === null && $unitId === null && $campaignId === null && $priority === null && $stageId === null) {
+        if ($ownerId === null && $sourceId === null && $unitId === null && $campaignName === null && $priority === null && $stageId === null) {
             throw ValidationException::withMessages(['bulk' => 'Choose at least one field to update.']);
         }
 
@@ -176,20 +177,13 @@ class LeadService
             throw ValidationException::withMessages(['bulk' => 'Choose an active owner.']);
         }
 
-        if ($channel !== null && ! in_array($channel, ['facebook', 'instagram'], true)) {
-            throw ValidationException::withMessages(['bulk' => 'Choose Facebook or Instagram.']);
+        $source = $sourceId ? LeadSource::query()->whereKey($sourceId)->where('is_active', true)->first() : null;
+        if ($sourceId && ! $source) {
+            throw ValidationException::withMessages(['bulk' => 'Choose an active source.']);
         }
 
         if ($priority !== null && ! in_array($priority, ['low', 'medium', 'high', 'urgent'], true)) {
             throw ValidationException::withMessages(['bulk' => 'Choose a valid priority.']);
-        }
-
-        $campaign = $campaignId ? MetaCampaign::query()->whereKey($campaignId)->first() : null;
-        if ($campaignId && ! $campaign) {
-            throw ValidationException::withMessages(['bulk' => 'Choose a campaign.']);
-        }
-        if ($campaign && ! $actor->canAccessAllUnits() && (int) $campaign->business_unit_id !== (int) $actor->business_unit_id) {
-            $campaign = null;
         }
 
         $stage = $stageId ? LeadStage::query()->whereKey($stageId)->where('is_active', true)->first() : null;
@@ -218,16 +212,20 @@ class LeadService
             }
 
             if ($canEdit) {
-                if ($channel !== null) {
-                    $payload['external_platform'] = $channel;
+                if ($source !== null) {
+                    $payload['lead_source_id'] = $source->id;
                 }
                 if ($priority !== null) {
                     $payload['priority'] = $priority;
                 }
-                if ($campaign && (int) $campaign->business_unit_id === $targetUnitId) {
-                    $payload['campaign_name'] = $campaign->name;
-                    $payload['campaign_external_id'] = $campaign->external_id;
-                    $payload['lead_campaign'] = $campaign->name;
+                if ($campaignName !== null) {
+                    $campaign = MetaCampaign::query()
+                        ->where('name', $campaignName)
+                        ->when($targetUnitId, fn ($query) => $query->where('business_unit_id', $targetUnitId))
+                        ->first();
+                    $payload['campaign_name'] = $campaignName;
+                    $payload['lead_campaign'] = $campaignName;
+                    $payload['campaign_external_id'] = $campaign?->external_id;
                 }
                 if ($stage && ! $lead->converted_at) {
                     $payload['lead_stage_id'] = $stage->id;

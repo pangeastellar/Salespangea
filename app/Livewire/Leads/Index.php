@@ -11,6 +11,7 @@ use App\Models\MetaCampaign;
 use App\Models\User;
 use App\Services\LeadService;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -50,11 +51,11 @@ class Index extends Component
 
     public string $bulkStageId = '';
 
-    public string $bulkChannel = '';
+    public string $bulkSourceId = '';
 
     public string $bulkUnitId = '';
 
-    public string $bulkCampaignId = '';
+    public string $bulkCampaign = '';
 
     public string $bulkPriority = '';
 
@@ -70,7 +71,7 @@ class Index extends Component
 
     public function updatedBulkUnitId(): void
     {
-        $this->bulkCampaignId = '';
+        $this->bulkCampaign = '';
     }
 
     public function selectAll(): void
@@ -119,9 +120,9 @@ class Index extends Component
         try {
             $count = $leads->bulkUpdate(auth()->user(), $this->selected, [
                 'owner_id' => $this->assignTo,
-                'channel' => $this->bulkChannel,
+                'source_id' => $this->bulkSourceId,
                 'business_unit_id' => $this->bulkUnitId,
-                'campaign_id' => $this->bulkCampaignId,
+                'campaign_name' => $this->bulkCampaign,
                 'priority' => $this->bulkPriority,
                 'stage_id' => $this->bulkStageId,
             ]);
@@ -133,7 +134,7 @@ class Index extends Component
         }
 
         $this->selected = [];
-        $this->reset('assignTo', 'bulkChannel', 'bulkUnitId', 'bulkCampaignId', 'bulkPriority', 'bulkStageId');
+        $this->reset('assignTo', 'bulkSourceId', 'bulkUnitId', 'bulkCampaign', 'bulkPriority', 'bulkStageId');
         $this->bulkMessage = $count.' lead(s) updated.';
         session()->flash('status', $this->bulkMessage);
     }
@@ -175,9 +176,9 @@ class Index extends Component
             'units' => auth()->user()->canAccessAllUnits() ? BusinessUnit::query()->orderBy('name')->get() : collect(),
             'campaigns' => MetaCampaign::query()
                 ->when(! auth()->user()->canAccessAllUnits(), fn ($query) => $query->where('business_unit_id', auth()->user()->business_unit_id))
-                ->when($this->bulkUnitId !== '', fn ($query) => $query->where('business_unit_id', $this->bulkUnitId))
                 ->orderBy('name')
                 ->get(),
+            'bulkCampaigns' => $this->campaignNames(),
         ])->layout('components.layouts.app');
     }
 
@@ -210,5 +211,28 @@ class Index extends Component
                 $externalId = MetaCampaign::query()->whereKey($this->campaignId)->value('external_id');
                 $query->where('campaign_external_id', $externalId ?: '0');
             });
+    }
+
+    /**
+     * @return Collection<int, string>
+     */
+    private function campaignNames()
+    {
+        $fromMeta = MetaCampaign::query()
+            ->when(! auth()->user()->canAccessAllUnits(), fn ($query) => $query->where('business_unit_id', auth()->user()->business_unit_id))
+            ->pluck('name');
+
+        $fromLeads = Lead::query()
+            ->whereNotNull('campaign_name')
+            ->where('campaign_name', '!=', '')
+            ->distinct()
+            ->pluck('campaign_name');
+
+        return $fromMeta->merge($fromLeads)
+            ->map(fn ($name): string => trim((string) $name))
+            ->filter()
+            ->unique(fn (string $name): string => mb_strtolower($name))
+            ->sort(SORT_NATURAL | SORT_FLAG_CASE)
+            ->values();
     }
 }

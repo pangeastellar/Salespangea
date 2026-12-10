@@ -350,7 +350,7 @@ class MetaLeadImporter
             'expected_investment' => $budget,
             'description' => $extras !== '' ? $extras : null,
             'lead_stage_id' => $stageId,
-            'lead_source_id' => LeadSource::query()->where('slug', 'meta-ads')->value('id'),
+            'lead_source_id' => LeadSource::query()->where('slug', $platform === 'instagram' ? 'ig' : 'fb')->value('id'),
             'lead_campaign' => $campaignName !== '' ? $campaignName : null,
             'priority' => 'medium',
             'external_platform' => $platform,

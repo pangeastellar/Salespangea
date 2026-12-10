@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\ActivityRedirectController;
 use App\Http\Controllers\DocumentDownloadController;
+use App\Http\Controllers\LeadImportSampleController;
 use App\Http\Controllers\MetaWebhookController;
 use App\Http\Controllers\PropertyImportSampleController;
 use App\Livewire\Accounts\Form as AccountForm;
@@ -49,6 +50,7 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::get('/leads', LeadIndex::class)->middleware('can:leads.view')->name('leads.index');
     Route::get('/leads/create', LeadForm::class)->middleware('can:leads.create')->name('leads.create');
     Route::get('/leads/import', LeadImport::class)->middleware('can:leads.create')->name('leads.import');
+    Route::get('/leads/import/sample', LeadImportSampleController::class)->middleware('can:leads.create')->name('leads.import.sample');
     Route::get('/leads/{record}/edit', LeadForm::class)->middleware('can:leads.edit')->name('leads.edit');
     Route::get('/leads/{lead}/convert', Convert::class)->middleware('can:opportunities.create')->name('leads.convert');
     Route::get('/leads/{lead}', LeadShow::class)->middleware('can:leads.view')->name('leads.show');

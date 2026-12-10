@@ -2,18 +2,60 @@
 
 namespace App\Services;
 
+use App\Models\BusinessUnit;
 use App\Models\Lead;
 use App\Models\LeadSource;
 use App\Models\LeadStage;
 use App\Models\User;
 use App\Support\Normalizer;
 use Carbon\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
 class LeadCsvImporter
 {
     public function __construct(private DuplicateLeadDetector $duplicates) {}
+
+    /**
+     * @return list<list<string>>
+     */
+    public static function sampleRows(): array
+    {
+        $rows = [[
+            'name',
+            'campaign_name',
+            'email',
+            'mobile',
+            'created_date',
+            'source',
+            'city',
+            'description',
+        ]];
+
+        $sources = LeadSource::query()
+            ->where('is_active', true)
+            ->orderBy('sort_order')
+            ->orderBy('name')
+            ->pluck('name');
+
+        foreach ($sources as $index => $source) {
+            $number = $index + 1;
+
+            $rows[] = [
+                'Sample Lead '.$number,
+                'Sample campaign',
+                'lead'.$number.'@example.com',
+                '98765432'.str_pad((string) $number, 2, '0', STR_PAD_LEFT),
+                '2026-11-27',
+                $source,
+                'Ahmedabad',
+                'Sample description for '.$source,
+            ];
+        }
+
+        return $rows;
+    }
 
     /**
      * @return array{created: int, updated: int, duplicates: int, skipped: list<array{row: int, reason: string}>}
@@ -33,21 +75,34 @@ class LeadCsvImporter
         }
 
         $owner = User::query()->whereKey($ownerId)->where('is_active', true)->first();
-        if (! $owner || ($owner->business_unit_id && (int) $owner->business_unit_id !== $businessUnitId)) {
+        if (! $owner) {
+            throw new RuntimeException('Choose an active owner in this business unit.');
+        }
+        if ($owner->business_unit_id && ! $actor->canAccessAllUnits() && (int) $owner->business_unit_id !== $businessUnitId) {
             throw new RuntimeException('Choose an active owner in this business unit.');
         }
 
         $stageId = LeadStage::query()->where('slug', 'new')->value('id');
-        $sourceId = LeadSource::query()->where('slug', 'meta-ads')->value('id');
-        if (! $stageId || ! $sourceId) {
-            throw new RuntimeException('The New stage or Meta Ads source is missing.');
+        if (! $stageId) {
+            throw new RuntimeException('The New stage is missing.');
         }
 
+        $sources = LeadSource::query()->where('is_active', true)->get();
+        $units = BusinessUnit::query()->where('is_active', true)->get();
         $parsed = $this->rows($path);
         $result = ['created' => 0, 'updated' => 0, 'duplicates' => 0, 'skipped' => []];
 
         foreach ($parsed as $row) {
-            $outcome = $this->importRow($actor, $row['values'], $row['number'], $businessUnitId, $ownerId, (int) $stageId, (int) $sourceId);
+            $outcome = $this->importRow(
+                $actor,
+                $row['values'],
+                $row['number'],
+                $businessUnitId,
+                $owner,
+                (int) $stageId,
+                $sources,
+                $units,
+            );
             if ($outcome['status'] === 'skipped') {
                 $result['skipped'][] = ['row' => $row['number'], 'reason' => $outcome['reason']];
 
@@ -65,54 +120,89 @@ class LeadCsvImporter
 
     /**
      * @param  array<string, string>  $values
+     * @param  Collection<int, LeadSource>  $sources
+     * @param  Collection<int, BusinessUnit>  $units
      * @return array{status: string, reason: string, duplicate: bool}
      */
-    private function importRow(User $actor, array $values, int $number, int $businessUnitId, int $ownerId, int $stageId, int $sourceId): array
-    {
-        $createdAt = $this->createdAt($values['created_time'] ?? '');
+    private function importRow(
+        User $actor,
+        array $values,
+        int $number,
+        int $businessUnitId,
+        User $owner,
+        int $stageId,
+        Collection $sources,
+        Collection $units,
+    ): array {
+        $createdAt = $this->createdAt($values['created_date'] ?? '');
         if (! $createdAt) {
             return ['status' => 'skipped', 'reason' => 'Created time is missing or not a date.', 'duplicate' => false];
         }
 
         $email = Normalizer::email($values['email'] ?? null);
-        $mobile = Normalizer::phone($values['phone_number'] ?? null);
+        $mobile = Normalizer::phone($values['mobile'] ?? null);
         if ($email === null && $mobile === null) {
             return ['status' => 'skipped', 'reason' => 'Enter an email address or a mobile number.', 'duplicate' => false];
         }
 
+        $hasPlatform = array_key_exists('platform', $values);
         $platform = $this->platform($values['platform'] ?? '');
-        if ($platform === null) {
+        if ($hasPlatform && $platform === null) {
             return ['status' => 'skipped', 'reason' => 'Source must be fb or ig.', 'duplicate' => false];
         }
 
-        [$first, $last] = $this->name($values['full_name'] ?? '');
+        $unit = $this->unit($values['business_unit'] ?? '', $units);
+        if (($values['business_unit'] ?? '') !== '' && $unit === null) {
+            return ['status' => 'skipped', 'reason' => 'Business unit was not found.', 'duplicate' => false];
+        }
+        $rowUnitId = $unit?->id ?? $businessUnitId;
+        if (! $actor->canAccessAllUnits() && (int) $rowUnitId !== (int) $actor->business_unit_id) {
+            return ['status' => 'skipped', 'reason' => 'You cannot import leads into that business unit.', 'duplicate' => false];
+        }
+        if ($owner->business_unit_id && (int) $owner->business_unit_id !== (int) $rowUnitId) {
+            return ['status' => 'skipped', 'reason' => 'Choose an owner in this business unit.', 'duplicate' => false];
+        }
+
+        $source = null;
+        if (($values['source'] ?? '') !== '') {
+            $source = $this->source($values['source'], $sources);
+        } elseif ($platform !== null) {
+            $source = $this->source($platform === 'instagram' ? 'ig' : 'fb', $sources);
+        }
+        if ($source === null) {
+            return ['status' => 'skipped', 'reason' => 'Source was not found.', 'duplicate' => false];
+        }
+        $rowSourceId = $source->id;
+
+        [$first, $last] = $this->name($values['name'] ?? '');
         $campaign = $this->blank($values['campaign_name'] ?? null);
         $externalId = $this->externalId($values['id'] ?? '');
         $description = $this->description($values);
 
         $match = null;
-        if ($externalId !== null) {
+        if ($externalId !== null && $platform !== null) {
             $match = Lead::withoutGlobalScopes()
                 ->where('external_platform', $platform)
                 ->where('external_id', $externalId)
                 ->first();
         }
 
-        if ($match && (int) $match->business_unit_id !== $businessUnitId) {
+        if ($match && (int) $match->business_unit_id !== (int) $rowUnitId) {
             return ['status' => 'skipped', 'reason' => 'This lead already belongs to another business unit.', 'duplicate' => false];
         }
 
-        $duplicate = $this->duplicates->find($businessUnitId, $email, $mobile, $match?->id);
+        $duplicate = $this->duplicates->find($rowUnitId, $email, $mobile, $match?->id);
 
         $payload = [
-            'business_unit_id' => $businessUnitId,
-            'owner_id' => $ownerId,
+            'business_unit_id' => $rowUnitId,
+            'owner_id' => $owner->id,
             'first_name' => $first,
             'last_name' => $last,
             'email' => $email,
             'mobile' => $mobile,
+            'city' => $this->blank($values['city'] ?? null),
             'country' => 'India',
-            'lead_source_id' => $sourceId,
+            'lead_source_id' => $rowSourceId,
             'lead_campaign' => $campaign,
             'campaign_name' => $campaign,
             'lead_stage_id' => $match?->lead_stage_id ?: $stageId,
@@ -204,13 +294,19 @@ class LeadCsvImporter
         $key = strtolower(trim($key));
         $key = rtrim($key, '_');
 
+        $key = str_replace([' ', '-'], '_', $key);
+
         return match (true) {
-            $key === 'campaign_name' => 'campaign_name',
-            $key === 'phone_number' => 'phone_number',
+            in_array($key, ['campaign_name', 'campaign'], true) => 'campaign_name',
+            in_array($key, ['phone_number', 'phone', 'mobile'], true) => 'mobile',
             $key === 'email' => 'email',
-            $key === 'full_name' => 'full_name',
-            $key === 'created_time' => 'created_time',
+            in_array($key, ['full_name', 'name'], true) => 'name',
+            in_array($key, ['created_time', 'created_date'], true) => 'created_date',
             $key === 'platform' => 'platform',
+            $key === 'source' => 'source',
+            in_array($key, ['business_unit', 'business_unit_code'], true) => 'business_unit',
+            $key === 'city' => 'city',
+            $key === 'description' => 'description',
             $key === 'id' => 'id',
             str_contains($key, 'property_owner') || str_contains($key, 'broker') => 'role',
             str_contains($key, 'property_location') || str_contains($key, 'market') => 'location',
@@ -263,6 +359,11 @@ class LeadCsvImporter
     private function description(array $values): ?string
     {
         $lines = [];
+        $direct = $this->blank($values['description'] ?? null);
+        if ($direct !== null) {
+            $lines[] = $direct;
+        }
+
         $role = $this->oneLine($values['role'] ?? '');
         $location = $this->oneLine($values['location'] ?? '');
         $area = $this->oneLine($values['area'] ?? '');
@@ -278,6 +379,43 @@ class LeadCsvImporter
         }
 
         return $lines === [] ? null : implode("\n", $lines);
+    }
+
+    /**
+     * @param  Collection<int, LeadSource>  $sources
+     */
+    private function source(string $value, Collection $sources): ?LeadSource
+    {
+        $needle = strtolower(trim($value));
+
+        $aliases = [
+            'fb' => ['fb', 'facebook'],
+            'ig' => ['ig', 'instagram'],
+        ];
+
+        return $sources->first(function (LeadSource $source) use ($needle, $aliases): bool {
+            $slug = strtolower((string) $source->slug);
+            $name = strtolower($source->name);
+
+            return $name === $needle
+                || $slug === $needle
+                || in_array($needle, $aliases[$slug] ?? [], true);
+        });
+    }
+
+    /**
+     * @param  Collection<int, BusinessUnit>  $units
+     */
+    private function unit(string $value, Collection $units): ?BusinessUnit
+    {
+        $needle = strtolower(trim($value));
+        if ($needle === '') {
+            return null;
+        }
+
+        return $units->first(function (BusinessUnit $unit) use ($needle): bool {
+            return strtolower($unit->code) === $needle || strtolower($unit->name) === $needle;
+        });
     }
 
     private function oneLine(string $value): string

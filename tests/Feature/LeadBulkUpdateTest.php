@@ -3,6 +3,7 @@
 use App\Livewire\Leads\Index as LeadIndex;
 use App\Models\BusinessUnit;
 use App\Models\Lead;
+use App\Models\LeadSource;
 use App\Models\LeadStage;
 use App\Models\MetaCampaign;
 use App\Models\MetaConnection;
@@ -19,12 +20,13 @@ beforeEach(function () {
     $this->pangea = BusinessUnit::query()->create(['name' => 'Pangea', 'code' => 'PANGEA', 'is_active' => true]);
 });
 
-it('bulk-updates owner, channel, business unit, campaign, and priority', function () {
+it('bulk-updates owner, source, business unit, campaign, and priority', function () {
     $admin = bulkLeadUser(Roles::SUPER_ADMIN);
     $owner = bulkLeadUser(Roles::SALES_MANAGER, $this->pangea->id);
+    $website = LeadSource::query()->where('slug', 'website')->value('id');
     $lead = bulkLead($this->pfl->id, $admin->id, [
         'priority' => 'low',
-        'external_platform' => 'facebook',
+        'lead_source_id' => LeadSource::query()->where('slug', 'fb')->value('id'),
         'campaign_name' => 'Old campaign',
     ]);
     $campaign = bulkCampaign($this->pangea->id, 'South Ex Pangea');
@@ -34,9 +36,9 @@ it('bulk-updates owner, channel, business unit, campaign, and priority', functio
         ->test(LeadIndex::class)
         ->set('selected', [$lead->id])
         ->set('assignTo', (string) $owner->id)
-        ->set('bulkChannel', 'instagram')
+        ->set('bulkSourceId', (string) $website)
         ->set('bulkUnitId', (string) $this->pangea->id)
-        ->set('bulkCampaignId', (string) $campaign->id)
+        ->set('bulkCampaign', 'South Ex Pangea')
         ->set('bulkPriority', 'urgent')
         ->set('bulkStageId', (string) $stageId)
         ->call('bulkUpdate')
@@ -44,7 +46,7 @@ it('bulk-updates owner, channel, business unit, campaign, and priority', functio
 
     $lead->refresh();
     expect($lead->owner_id)->toBe($owner->id)
-        ->and($lead->external_platform)->toBe('instagram')
+        ->and($lead->lead_source_id)->toBe($website)
         ->and($lead->business_unit_id)->toBe($this->pangea->id)
         ->and($lead->campaign_name)->toBe('South Ex Pangea')
         ->and($lead->lead_campaign)->toBe('South Ex Pangea')
@@ -57,7 +59,7 @@ it('leaves blank bulk fields unchanged', function () {
     $admin = bulkLeadUser(Roles::ADMIN, $this->pfl->id);
     $lead = bulkLead($this->pfl->id, $admin->id, [
         'priority' => 'medium',
-        'external_platform' => 'facebook',
+        'lead_source_id' => LeadSource::query()->where('slug', 'fb')->value('id'),
         'campaign_name' => 'Keep me',
     ]);
 
@@ -70,7 +72,7 @@ it('leaves blank bulk fields unchanged', function () {
     $lead->refresh();
     expect($lead->priority)->toBe('high')
         ->and($lead->owner_id)->toBe($admin->id)
-        ->and($lead->external_platform)->toBe('facebook')
+        ->and($lead->lead_source_id)->toBe(LeadSource::query()->where('slug', 'fb')->value('id'))
         ->and($lead->campaign_name)->toBe('Keep me')
         ->and($lead->business_unit_id)->toBe($this->pfl->id);
 });
@@ -93,6 +95,29 @@ it('does not let a sales executive change owner or business unit', function () {
     expect($lead->refresh()->owner_id)->toBe($executive->id)
         ->and($lead->business_unit_id)->toBe($this->pfl->id)
         ->and($lead->priority)->toBe('high');
+});
+
+it('lists every campaign name and source on bulk update, shows source, and hides company', function () {
+    $admin = bulkLeadUser(Roles::SUPER_ADMIN);
+    bulkCampaign($this->pfl->id, 'Meta South Ex');
+    bulkLead($this->pangea->id, $admin->id, [
+        'first_name' => 'Imported',
+        'company_name' => 'Hidden Company Ltd',
+        'campaign_name' => 'CSV Walk-in Drive',
+        'lead_source_id' => LeadSource::query()->where('slug', 'website')->value('id'),
+    ]);
+
+    Livewire::actingAs($admin)
+        ->test(LeadIndex::class)
+        ->assertSee('Meta South Ex')
+        ->assertSee('CSV Walk-in Drive')
+        ->assertSee('Website')
+        ->assertSee('FB')
+        ->assertSee('IG')
+        ->assertSeeHtml('<th>Source</th>')
+        ->assertDontSeeHtml('<th>Company</th>')
+        ->assertDontSeeHtml('<th>Channel</th>')
+        ->assertDontSee('Hidden Company Ltd');
 });
 
 it('selects every lead that matches the current filters', function () {
