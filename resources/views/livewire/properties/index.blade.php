@@ -5,7 +5,10 @@
             <p class="text-sm text-slate-500">Rental properties linked to channel partners.</p>
         </div>
         @can('properties.create')
-            <a href="{{ route('properties.create') }}" class="rounded-lg bg-teal-700 px-4 py-2 text-sm font-semibold text-white">New property</a>
+            <div class="flex flex-wrap gap-2">
+                <a href="{{ route('properties.import') }}" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold">Import</a>
+                <a href="{{ route('properties.create') }}" class="rounded-lg bg-teal-700 px-4 py-2 text-sm font-semibold text-white">New property</a>
+            </div>
         @endcan
     </div>
     <div class="mt-4 grid gap-3 rounded-2xl bg-white p-4 shadow-sm md:grid-cols-4">

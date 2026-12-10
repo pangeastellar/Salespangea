@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\AlignRequestPathWithScript;
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\UseRequestAssetOrigin;
 use Illuminate\Foundation\Application;
@@ -17,6 +18,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'active' => EnsureUserIsActive::class,
         ]);
+        $middleware->prepend(AlignRequestPathWithScript::class);
         $middleware->web(append: [
             UseRequestAssetOrigin::class,
             EnsureUserIsActive::class,

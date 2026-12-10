@@ -1,0 +1,159 @@
+<?php
+
+use App\Livewire\Leads\Index as LeadIndex;
+use App\Models\BusinessUnit;
+use App\Models\Lead;
+use App\Models\LeadStage;
+use App\Models\MetaCampaign;
+use App\Models\MetaConnection;
+use App\Models\User;
+use App\Support\Roles;
+use Database\Seeders\CatalogSeeder;
+use Database\Seeders\RoleAndPermissionSeeder;
+use Livewire\Livewire;
+
+beforeEach(function () {
+    $this->seed(RoleAndPermissionSeeder::class);
+    $this->seed(CatalogSeeder::class);
+    $this->pfl = BusinessUnit::query()->create(['name' => 'PFL', 'code' => 'PFL', 'is_active' => true]);
+    $this->pangea = BusinessUnit::query()->create(['name' => 'Pangea', 'code' => 'PANGEA', 'is_active' => true]);
+});
+
+it('bulk-updates owner, channel, business unit, campaign, and priority', function () {
+    $admin = bulkLeadUser(Roles::SUPER_ADMIN);
+    $owner = bulkLeadUser(Roles::SALES_MANAGER, $this->pangea->id);
+    $lead = bulkLead($this->pfl->id, $admin->id, [
+        'priority' => 'low',
+        'external_platform' => 'facebook',
+        'campaign_name' => 'Old campaign',
+    ]);
+    $campaign = bulkCampaign($this->pangea->id, 'South Ex Pangea');
+    $stageId = LeadStage::query()->where('slug', 'contacted')->value('id');
+
+    Livewire::actingAs($admin)
+        ->test(LeadIndex::class)
+        ->set('selected', [$lead->id])
+        ->set('assignTo', (string) $owner->id)
+        ->set('bulkChannel', 'instagram')
+        ->set('bulkUnitId', (string) $this->pangea->id)
+        ->set('bulkCampaignId', (string) $campaign->id)
+        ->set('bulkPriority', 'urgent')
+        ->set('bulkStageId', (string) $stageId)
+        ->call('bulkUpdate')
+        ->assertSet('bulkMessage', '1 lead(s) updated.');
+
+    $lead->refresh();
+    expect($lead->owner_id)->toBe($owner->id)
+        ->and($lead->external_platform)->toBe('instagram')
+        ->and($lead->business_unit_id)->toBe($this->pangea->id)
+        ->and($lead->campaign_name)->toBe('South Ex Pangea')
+        ->and($lead->lead_campaign)->toBe('South Ex Pangea')
+        ->and($lead->campaign_external_id)->toBe($campaign->external_id)
+        ->and($lead->priority)->toBe('urgent')
+        ->and($lead->lead_stage_id)->toBe($stageId);
+});
+
+it('leaves blank bulk fields unchanged', function () {
+    $admin = bulkLeadUser(Roles::ADMIN, $this->pfl->id);
+    $lead = bulkLead($this->pfl->id, $admin->id, [
+        'priority' => 'medium',
+        'external_platform' => 'facebook',
+        'campaign_name' => 'Keep me',
+    ]);
+
+    Livewire::actingAs($admin)
+        ->test(LeadIndex::class)
+        ->set('selected', [$lead->id])
+        ->set('bulkPriority', 'high')
+        ->call('bulkUpdate');
+
+    $lead->refresh();
+    expect($lead->priority)->toBe('high')
+        ->and($lead->owner_id)->toBe($admin->id)
+        ->and($lead->external_platform)->toBe('facebook')
+        ->and($lead->campaign_name)->toBe('Keep me')
+        ->and($lead->business_unit_id)->toBe($this->pfl->id);
+});
+
+it('does not let a sales executive change owner or business unit', function () {
+    $executive = bulkLeadUser(Roles::SALES_EXECUTIVE, $this->pfl->id);
+    $other = bulkLeadUser(Roles::SALES_MANAGER, $this->pfl->id);
+    $lead = bulkLead($this->pfl->id, $executive->id);
+
+    Livewire::actingAs($executive)
+        ->test(LeadIndex::class)
+        ->assertDontSee('Business unit', false)
+        ->set('selected', [$lead->id])
+        ->set('assignTo', (string) $other->id)
+        ->set('bulkUnitId', (string) $this->pangea->id)
+        ->set('bulkPriority', 'high')
+        ->call('bulkUpdate')
+        ->assertSet('bulkMessage', '1 lead(s) updated.');
+
+    expect($lead->refresh()->owner_id)->toBe($executive->id)
+        ->and($lead->business_unit_id)->toBe($this->pfl->id)
+        ->and($lead->priority)->toBe('high');
+});
+
+it('selects every lead that matches the current filters', function () {
+    $admin = bulkLeadUser(Roles::ADMIN, $this->pfl->id);
+    $first = bulkLead($this->pfl->id, $admin->id, ['first_name' => 'Alpha']);
+    $second = bulkLead($this->pfl->id, $admin->id, ['first_name' => 'Bravo']);
+    bulkLead($this->pangea->id, bulkLeadUser(Roles::ADMIN, $this->pangea->id)->id, ['first_name' => 'Other']);
+
+    $component = Livewire::actingAs($admin)
+        ->test(LeadIndex::class)
+        ->assertSee('Select all')
+        ->call('selectAll');
+
+    expect($component->get('selected'))->toEqualCanonicalizing([(string) $first->id, (string) $second->id]);
+
+    $component->call('clearSelection')->assertSet('selected', []);
+});
+
+function bulkLeadUser(string $role, ?int $unitId = null): User
+{
+    $user = User::factory()->create([
+        'business_unit_id' => $unitId,
+        'is_active' => true,
+    ]);
+    $user->assignRole($role);
+
+    return $user;
+}
+
+function bulkLead(int $unitId, int $ownerId, array $extra = []): Lead
+{
+    return Lead::query()->create(array_merge([
+        'business_unit_id' => $unitId,
+        'owner_id' => $ownerId,
+        'first_name' => 'Bulk',
+        'last_name' => 'Lead',
+        'email' => fake()->unique()->safeEmail(),
+        'mobile' => fake()->numerify('9#########'),
+        'lead_stage_id' => LeadStage::query()->where('slug', 'new')->value('id'),
+        'priority' => 'medium',
+    ], $extra));
+}
+
+function bulkCampaign(int $unitId, string $name): MetaCampaign
+{
+    $connection = MetaConnection::query()->create([
+        'business_unit_id' => $unitId,
+        'app_id' => '123',
+        'page_id' => 'page',
+        'ad_account_id' => 'act_1',
+        'app_secret' => 'secret',
+        'access_token' => 'token',
+        'webhook_verify_token' => 'verify',
+        'is_enabled' => true,
+    ]);
+
+    return MetaCampaign::query()->create([
+        'meta_connection_id' => $connection->id,
+        'business_unit_id' => $unitId,
+        'external_id' => 'camp-'.$unitId,
+        'name' => $name,
+        'effective_status' => 'ACTIVE',
+    ]);
+}

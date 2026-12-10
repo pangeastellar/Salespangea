@@ -5,6 +5,10 @@
 
     RewriteEngine On
 
+    # XAMPP: Laravel 404s when /SalesPangea/ does not match the folder Salespangea.
+    RewriteCond %{THE_REQUEST} \s/+SalesPangea/
+    RewriteRule ^(.*)$ /Salespangea/public/$1 [R=301,L,NE]
+
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]

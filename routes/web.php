@@ -3,6 +3,7 @@
 use App\Http\Controllers\ActivityRedirectController;
 use App\Http\Controllers\DocumentDownloadController;
 use App\Http\Controllers\MetaWebhookController;
+use App\Http\Controllers\PropertyImportSampleController;
 use App\Livewire\Accounts\Form as AccountForm;
 use App\Livewire\Accounts\Index as AccountIndex;
 use App\Livewire\Accounts\Show as AccountShow;
@@ -20,6 +21,7 @@ use App\Livewire\Opportunities\Index as OpportunityIndex;
 use App\Livewire\Opportunities\Show as OpportunityShow;
 use App\Livewire\Pipeline\Index as PipelineIndex;
 use App\Livewire\Properties\Form as PropertyForm;
+use App\Livewire\Properties\Import as PropertyImport;
 use App\Livewire\Properties\Index as PropertyIndex;
 use App\Livewire\Properties\Show as PropertyShow;
 use App\Livewire\Roles\Matrix;
@@ -62,6 +64,8 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::get('/agents/{agent}', AgentShow::class)->middleware('can:agents.view')->name('agents.show');
 
     Route::get('/properties', PropertyIndex::class)->middleware('can:properties.view')->name('properties.index');
+    Route::get('/properties/import', PropertyImport::class)->middleware('can:properties.create')->name('properties.import');
+    Route::get('/properties/import/sample/{format}', PropertyImportSampleController::class)->middleware('can:properties.create')->name('properties.import.sample');
     Route::get('/properties/create', PropertyForm::class)->middleware('can:properties.create')->name('properties.create');
     Route::get('/properties/{record}/edit', PropertyForm::class)->middleware('can:properties.edit')->name('properties.edit');
     Route::get('/properties/{property}', PropertyShow::class)->middleware('can:properties.view')->name('properties.show');

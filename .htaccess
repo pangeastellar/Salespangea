@@ -4,6 +4,10 @@
 <IfModule mod_rewrite.c>
     RewriteEngine On
 
+    RewriteCond %{HTTP_HOST} ^(localhost|127\.0\.0\.1)(?::\d+)?$ [NC]
+    RewriteCond %{THE_REQUEST} \s/+SalesPangea/
+    RewriteRule ^SalesPangea(?:/(.*))?$ /Salespangea/$1 [R=301,L,NE]
+
     RewriteCond %{HTTP_HOST} ^crm\.pflcompany\.com(?::\d+)?$ [NC]
     RewriteCond %{THE_REQUEST} \s/+public/ [NC]
     RewriteRule ^public/(.*)$ /$1 [R=301,L,NE]

@@ -53,6 +53,9 @@ class UseRequestAssetOrigin
         $prefixes = array_unique(array_filter([
             rtrim((string) config('app.asset_url'), '/'),
             self::LOCAL_ASSET_ROOT,
+            'http://localhost/Salespangea/public',
+            'http://127.0.0.1/SalesPangea/public',
+            'http://127.0.0.1/Salespangea/public',
         ]));
 
         foreach ($prefixes as $prefix) {
