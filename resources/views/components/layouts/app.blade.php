@@ -23,6 +23,9 @@
             .app-sidebar { position: static; z-index: auto; display: flex; width: auto; height: 100vh; }
             .app-main { height: 100vh; overflow-y: auto; }
         }
+        .lead-form-split { display: flex; flex-wrap: nowrap; align-items: flex-start; gap: 1rem; }
+        .lead-form-pane { flex: 7 1 0; min-width: 0; }
+        .lead-activity-pane { flex: 3 1 0; min-width: 0; position: sticky; top: 4.5rem; }
     </style>
     @livewireStyles
 </head>
