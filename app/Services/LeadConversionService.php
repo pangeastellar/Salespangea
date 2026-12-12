@@ -62,7 +62,10 @@ class LeadConversionService
                 'updated_by' => $actor->id,
             ]);
 
-            $convertedId = LeadStage::query()->where('slug', 'converted')->value('id');
+            $convertedId = LeadStage::query()->where('slug', 'converted')->where('is_active', true)->value('id');
+            if (! $convertedId) {
+                throw ValidationException::withMessages(['convert' => 'The converted stage is not available.']);
+            }
             $locked->fill([
                 'lead_stage_id' => $convertedId,
                 'converted_at' => now(),

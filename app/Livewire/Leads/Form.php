@@ -232,10 +232,14 @@ class Form extends Component
             'pipeline' => LeadStage::pipeline(),
             'currentStageTab' => LeadStage::tabForSlug($record?->stage?->slug),
             'stages' => LeadStage::query()
-                ->where('is_active', true)
-                ->where('is_converted', false)
+                ->where(function ($query) use ($record) {
+                    $query->where(function ($query) {
+                        $query->where('is_active', true)->where('is_converted', false);
+                    })->when($record?->lead_stage_id, fn ($query) => $query->orWhereKey($record->lead_stage_id));
+                })
                 ->orderBy('sort_order')
                 ->get(),
+            'lockedStage' => (bool) $record?->converted_at,
             'sources' => LeadSource::query()->where('is_active', true)->orderBy('sort_order')->get(),
             'industries' => Industry::query()->where('is_active', true)->orderBy('name')->get(),
             'units' => auth()->user()->canAccessAllUnits() ? BusinessUnit::query()->where('is_active', true)->orderBy('name')->get() : collect(),

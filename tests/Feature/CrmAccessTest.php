@@ -244,7 +244,26 @@ it('converts a qualified lead once and keeps the original', function () {
     $fresh = Lead::withoutGlobalScopes()->find($lead->id);
     expect($fresh)->not->toBeNull();
     expect($fresh->converted_at)->not->toBeNull();
+    expect($fresh->stage?->slug)->toBe('converted');
     expect($fresh->deleted_at ?? null)->toBeNull();
+
+    Livewire::actingAs($exec)
+        ->test(LeadForm::class, ['record' => $fresh->id])
+        ->assertSet('tab', 'converted')
+        ->assertSet('lead.lead_stage_id', $fresh->lead_stage_id)
+        ->assertSee('Converted');
+
+    app(LeadService::class)->persist($exec, [
+        'first_name' => $fresh->first_name,
+        'email' => $fresh->email,
+        'mobile' => $fresh->mobile,
+        'lead_stage_id' => LeadStage::query()->where('slug', 'new')->value('id'),
+        'business_unit_id' => $fresh->business_unit_id,
+        'owner_id' => $fresh->owner_id,
+        'priority' => 'medium',
+    ], $fresh, true);
+
+    expect($fresh->fresh()->stage?->slug)->toBe('converted');
 });
 
 it('reuses an existing account when converting a lead with the same email or mobile', function () {

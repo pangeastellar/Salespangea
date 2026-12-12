@@ -18,7 +18,7 @@
     <x-field label="Assigned to" name="lead.owner_id">
         <select wire:model="lead.owner_id" @disabled($lockedOwner) class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">@foreach ($owners as $owner)<option value="{{ $owner->id }}">{{ $owner->name }}</option>@endforeach</select>
     </x-field>
-    <x-field label="Stage" name="lead.lead_stage_id"><select wire:model="lead.lead_stage_id" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">@foreach ($stages as $stage)<option value="{{ $stage->id }}">{{ $stage->name }}</option>@endforeach</select></x-field>
+    <x-field label="Stage" name="lead.lead_stage_id"><select wire:model="lead.lead_stage_id" @disabled($lockedStage ?? false) class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">@foreach ($stages as $stage)<option value="{{ $stage->id }}">{{ $stage->name }}</option>@endforeach</select></x-field>
     <x-field label="Priority" name="lead.priority"><select wire:model="lead.priority" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">@foreach (['low','medium','high','urgent'] as $item)<option value="{{ $item }}">{{ ucfirst($item) }}</option>@endforeach</select></x-field>
     <x-field label="Industry" name="lead.industry_id"><select wire:model="lead.industry_id" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"><option value="">Select</option>@foreach ($industries as $industry)<option value="{{ $industry->id }}">{{ $industry->name }}</option>@endforeach</select></x-field>
     <x-field label="Interested brand" name="lead.interested_brand"><input wire:model="lead.interested_brand" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></x-field>
