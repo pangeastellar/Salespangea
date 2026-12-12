@@ -137,7 +137,10 @@
         <x-field label="Description" name="property.description"><textarea wire:model="property.description" rows="4" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></textarea></x-field>
         <div class="grid gap-4 md:grid-cols-2">
             <x-field label="Pictures" name="pictures"><input wire:model="pictures" type="file" accept="image/jpeg,image/png,image/webp" multiple class="w-full text-sm"></x-field>
-            <x-field label="Location video" name="video"><input wire:model="video" type="file" accept="video/mp4,video/webm" class="w-full text-sm"></x-field>
+            <x-field label="Location video" name="video">
+                <input wire:model="video" type="file" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov" class="w-full text-sm">
+                <p class="mt-1 text-xs text-slate-500">MP4, WebM, or MOV up to 50MB.</p>
+            </x-field>
         </div>
         @if ($existingDocuments->isNotEmpty())
             <div class="text-sm">

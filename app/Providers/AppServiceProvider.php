@@ -19,7 +19,10 @@ class AppServiceProvider extends ServiceProvider
     {
         Paginator::useTailwind();
 
-        config(['livewire.temporary_file_upload.rules' => ['file', 'max:20480']]);
+        config([
+            'livewire.temporary_file_upload.rules' => ['nullable', 'file', 'max:51200'],
+            'livewire.temporary_file_upload.max_upload_time' => 10,
+        ]);
 
         Gate::before(function (User $user, string $ability) {
             if ($user->hasRole(Roles::SUPER_ADMIN)) {

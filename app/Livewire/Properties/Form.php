@@ -25,7 +25,7 @@ class Form extends Component
     /** @var array<int, TemporaryUploadedFile> */
     public array $pictures = [];
 
-    public ?TemporaryUploadedFile $video = null;
+    public mixed $video = null;
 
     public bool $canEdit = true;
 
@@ -108,7 +108,11 @@ class Form extends Component
             'property.property_front' => 'nullable|string|max:255',
             'pictures' => 'array|max:12',
             'pictures.*' => 'image|mimes:jpeg,jpg,png,webp|max:5120',
-            'video' => 'nullable|file|mimetypes:video/mp4,video/webm|max:20480',
+            'video' => 'nullable|file|mimes:mp4,webm,mov|max:51200',
+        ], [
+            'video.uploaded' => 'The video could not be uploaded. Use an MP4, WebM, or MOV file up to 50MB.',
+            'video.max' => 'The video may not be larger than 50MB.',
+            'video.mimes' => 'The video must be an MP4, WebM, or MOV file.',
         ]);
 
         $agent = Agent::query()->findOrFail($this->property['agent_id']);

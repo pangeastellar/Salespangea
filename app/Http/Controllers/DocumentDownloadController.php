@@ -18,6 +18,10 @@ class DocumentDownloadController extends Controller
     {
         $this->authorize('view', $document);
 
-        return Storage::disk($document->disk)->response($document->path, $document->original_name);
+        $headers = array_filter([
+            'Content-Type' => $document->mime,
+        ]);
+
+        return Storage::disk($document->disk)->response($document->path, $document->original_name, $headers, 'inline');
     }
 }

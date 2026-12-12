@@ -246,6 +246,32 @@ it('lets a pangea executive create a property with agents loaded in the dropdown
     expect(Property::query()->where('name', 'Exec Shop')->value('agent_id'))->toBe($agent->id);
 });
 
+it('lets the owner preview an uploaded property video', function () {
+    $admin = propertyUser(Roles::ADMIN, $this->pfl->id);
+    $agent = propertyAgent($this->pfl->id, $admin->id);
+
+    Livewire::actingAs($admin)
+        ->test(PropertyForm::class)
+        ->set('property.agent_id', $agent->id)
+        ->set('property.name', 'Video Shop')
+        ->set('property.location', 'SG Highway')
+        ->set('property.type', 'shop_showroom')
+        ->set('property.floor', 'Ground')
+        ->set('property.area_sqft', '500')
+        ->set('property.rent_asking', '40000')
+        ->set('video', UploadedFile::fake()->create('site.mp4', 200, 'video/mp4'))
+        ->call('save')
+        ->assertHasNoErrors()
+        ->assertRedirect();
+
+    $this->actingAs($admin);
+    $document = Property::query()->where('name', 'Video Shop')->first()->documents->first();
+
+    $this->get(route('documents.preview', $document))
+        ->assertOk()
+        ->assertHeader('content-disposition');
+});
+
 function propertyUser(string $role, ?int $unitId = null): User
 {
     $user = User::factory()->create([
