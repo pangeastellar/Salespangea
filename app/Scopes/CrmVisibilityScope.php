@@ -6,6 +6,7 @@ use App\Models\Account;
 use App\Models\Activity;
 use App\Models\Contact;
 use App\Models\Document;
+use App\Models\Lead;
 use App\Models\Opportunity;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
@@ -34,6 +35,8 @@ class CrmVisibilityScope implements Scope
 
         if ($user->seesOnlyOwnedRecords()) {
             $this->limitOwned($builder, $model, $user);
+        } elseif ($user->seesOnlyOwnLeadsAndOpportunities() && ($model instanceof Lead || $model instanceof Opportunity)) {
+            $builder->where($model->getTable().'.owner_id', $user->id);
         }
 
         if ($model instanceof Opportunity && $user->seesFinanceStagesOnly()) {

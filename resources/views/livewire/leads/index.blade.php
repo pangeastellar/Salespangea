@@ -35,7 +35,7 @@
             <p class="text-slate-500">Fill every field you want to change. One click updates all of them on the selected leads. Leave a box blank to keep the current value.</p>
             <div class="flex flex-wrap items-center gap-2">
                 @can('leads.assign')
-                    <select wire:model.live="assignTo" class="rounded-lg border border-slate-300 px-3 py-2"><option value="">Owner</option>@foreach ($owners as $owner)<option value="{{ $owner->id }}">{{ $owner->name }}</option>@endforeach</select>
+                    <select wire:model.live="assignTo" class="rounded-lg border border-slate-300 px-3 py-2"><option value="">Assigned to</option>@foreach ($owners as $owner)<option value="{{ $owner->id }}">{{ $owner->name }}</option>@endforeach</select>
                 @endcan
                 @can('leads.edit')
                     <select wire:model.live="bulkSourceId" class="rounded-lg border border-slate-300 px-3 py-2"><option value="">Source</option>@foreach ($sources as $source)<option value="{{ $source->id }}">{{ $source->name }}</option>@endforeach</select>
@@ -63,7 +63,7 @@
                 <th class="px-3 py-3">#</th>
                 <th class="px-3 py-3">
                     <input type="checkbox" wire:click.prevent="togglePageSelection" @checked($pageSelected) aria-label="Select all on this page">
-                </th><th class="px-3 py-3">Lead</th><th>Source</th><th>Campaign</th><th>Stage</th><th>Owner</th><th>Unit</th><th>Created</th><th></th>
+                </th><th class="px-3 py-3">Lead</th><th>Source</th><th>Campaign</th><th>Stage</th><th>Assigned to</th><th>Unit</th><th>Created</th><th></th>
             </tr></thead>
             <tbody>
                 @forelse ($leads as $lead)

@@ -52,7 +52,7 @@ class OpportunityPolicy
             return false;
         }
 
-        if ($user->seesOnlyOwnedRecords()) {
+        if ($user->seesOnlyOwnLeadsAndOpportunities()) {
             return (int) $opportunity->owner_id === (int) $user->id;
         }
 

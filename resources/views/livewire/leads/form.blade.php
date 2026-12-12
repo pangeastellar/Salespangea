@@ -17,7 +17,7 @@
         @if ($units->isNotEmpty())
             <x-field label="Business unit" name="lead.business_unit_id"><select wire:model="lead.business_unit_id" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">@foreach ($units as $unit)<option value="{{ $unit->id }}">{{ $unit->name }}</option>@endforeach</select></x-field>
         @endif
-        <x-field label="Owner" name="lead.owner_id">
+        <x-field label="Assigned to" name="lead.owner_id">
             <select wire:model="lead.owner_id" @disabled($lockedOwner) class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">@foreach ($owners as $owner)<option value="{{ $owner->id }}">{{ $owner->name }}</option>@endforeach</select>
         </x-field>
         <x-field label="Stage" name="lead.lead_stage_id"><select wire:model="lead.lead_stage_id" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">@foreach ($stages as $stage)<option value="{{ $stage->id }}">{{ $stage->name }}</option>@endforeach</select></x-field>

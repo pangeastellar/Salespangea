@@ -124,7 +124,7 @@ class Form extends Component
             'units' => auth()->user()->canAccessAllUnits() ? BusinessUnit::query()->where('is_active', true)->orderBy('name')->get() : collect(),
             'owners' => User::query()->where('is_active', true)->when($unitId, fn ($query) => $query->where('business_unit_id', $unitId))->orderBy('name')->get(),
             'definitions' => app(CustomFieldService::class)->definitions('lead'),
-            'lockedOwner' => auth()->user()->seesOnlyOwnedRecords(),
+            'lockedOwner' => ! auth()->user()->can('leads.assign'),
         ])->layout('components.layouts.app');
     }
 }

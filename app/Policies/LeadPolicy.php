@@ -49,7 +49,7 @@ class LeadPolicy
             return false;
         }
 
-        if ($user->seesOnlyOwnedRecords()) {
+        if ($user->seesOnlyOwnLeadsAndOpportunities()) {
             return (int) $lead->owner_id === (int) $user->id;
         }
 

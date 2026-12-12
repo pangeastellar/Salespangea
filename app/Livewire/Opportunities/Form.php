@@ -90,6 +90,7 @@ class Form extends Component
                 ->when(! auth()->user()->canAccessAllUnits(), fn ($query) => $query->where('business_unit_id', auth()->user()->business_unit_id))
                 ->orderBy('name')->get(),
             'definitions' => app(CustomFieldService::class)->definitions('opportunity'),
+            'lockedOwner' => ! auth()->user()->can('opportunities.assign'),
         ])->layout('components.layouts.app');
     }
 }

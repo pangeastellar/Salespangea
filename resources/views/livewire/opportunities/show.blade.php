@@ -11,7 +11,7 @@
         <div class="rounded-2xl bg-white p-5 text-sm shadow-sm">
             <p>Account: @if($opportunity->account)<a class="text-teal-800" href="{{ route('accounts.show', $opportunity->account) }}">{{ $opportunity->account->name }}</a>@endif</p>
             <p>Contact: {{ $opportunity->contact?->full_name }}</p>
-            <p>Owner: {{ $opportunity->owner?->name }}</p>
+            <p>Assigned to: {{ $opportunity->owner?->name }}</p>
             <p>Manager: {{ $opportunity->salesManager?->name }}</p>
             <p>Product: {{ $opportunity->product }}</p>
             <p>Close: {{ optional($opportunity->expected_close_date)->toFormattedDateString() }}</p>

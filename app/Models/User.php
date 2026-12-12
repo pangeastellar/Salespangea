@@ -54,6 +54,16 @@ class User extends Authenticatable
             ]);
     }
 
+    public function seesOnlyOwnLeadsAndOpportunities(): bool
+    {
+        return $this->hasAnyRole([Roles::SALES_EXECUTIVE, Roles::SALES_MANAGER])
+            && ! $this->hasAnyRole([
+                Roles::SUPER_ADMIN,
+                Roles::ADMIN,
+                Roles::MANAGEMENT,
+            ]);
+    }
+
     public function seesFinanceStagesOnly(): bool
     {
         return $this->hasAnyRole([Roles::FINANCE_MANAGER, Roles::FINANCE_EXECUTIVE])

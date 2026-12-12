@@ -1,7 +1,10 @@
 <?php
 
 use App\Livewire\Leads\Form as LeadForm;
+use App\Livewire\Leads\Index as LeadIndex;
 use App\Livewire\Leads\Show as LeadShow;
+use App\Livewire\Opportunities\Form as OpportunityForm;
+use App\Livewire\Opportunities\Index as OpportunityIndex;
 use App\Models\Account;
 use App\Models\Activity;
 use App\Models\ActivityType;
@@ -107,14 +110,55 @@ it('hides the other business unit from direct requests', function () {
         ->assertNotFound();
 });
 
-it('limits a sales executive to owned leads while a manager sees the unit', function () {
+it('limits a sales executive and manager to assigned leads and opportunities', function () {
     $owner = crmUser(Roles::SALES_EXECUTIVE, $this->pfl->id);
     $other = crmUser(Roles::SALES_EXECUTIVE, $this->pfl->id);
     $manager = crmUser(Roles::SALES_MANAGER, $this->pfl->id);
+    $admin = crmUser(Roles::ADMIN, $this->pfl->id);
     $lead = makeLead($this->pfl->id, $owner->id);
+    $managersLead = makeLead($this->pfl->id, $manager->id, ['first_name' => 'Mine']);
+    $account = Account::query()->create([
+        'business_unit_id' => $this->pfl->id,
+        'owner_id' => $owner->id,
+        'name' => 'Assign Account',
+    ]);
+    $stageId = OpportunityStage::query()->where('slug', 'qualification')->value('id');
+    $opportunity = Opportunity::query()->create([
+        'name' => 'Exec Deal',
+        'business_unit_id' => $this->pfl->id,
+        'account_id' => $account->id,
+        'owner_id' => $owner->id,
+        'deal_value' => 1000,
+        'probability' => 10,
+        'opportunity_stage_id' => $stageId,
+    ]);
+    $managersOpportunity = Opportunity::query()->create([
+        'name' => 'Manager Deal',
+        'business_unit_id' => $this->pfl->id,
+        'account_id' => $account->id,
+        'owner_id' => $manager->id,
+        'deal_value' => 2000,
+        'probability' => 20,
+        'opportunity_stage_id' => $stageId,
+    ]);
 
     $this->actingAs($other)->get(route('leads.show', $lead))->assertNotFound();
-    $this->actingAs($manager)->get(route('leads.show', $lead))->assertOk();
+    $this->actingAs($manager)->get(route('leads.show', $lead))->assertNotFound();
+    $this->actingAs($manager)->get(route('leads.show', $managersLead))->assertOk();
+    $this->actingAs($admin)->get(route('leads.show', $lead))->assertOk();
+
+    $this->actingAs($manager)->get(route('opportunities.show', $opportunity))->assertNotFound();
+    $this->actingAs($manager)->get(route('opportunities.show', $managersOpportunity))->assertOk();
+    $this->actingAs($admin)->get(route('opportunities.show', $opportunity))->assertOk();
+});
+
+it('labels the assign field as assigned to on leads and opportunities', function () {
+    $admin = crmUser(Roles::ADMIN, $this->pfl->id);
+
+    Livewire::actingAs($admin)->test(LeadIndex::class)->assertSee('Assigned to');
+    Livewire::actingAs($admin)->test(LeadForm::class)->assertSee('Assigned to');
+    Livewire::actingAs($admin)->test(OpportunityIndex::class)->assertSee('Assigned to');
+    Livewire::actingAs($admin)->test(OpportunityForm::class)->assertSee('Assigned to');
 });
 
 it('blocks finance from leads and keeps management read only across units', function () {

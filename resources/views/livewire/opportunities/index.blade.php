@@ -20,13 +20,14 @@
     @if ($mode === 'list')
         <div class="mt-4 overflow-x-auto rounded-2xl bg-white shadow-sm">
             <table class="min-w-full text-sm">
-                <thead class="bg-slate-50 text-left text-slate-500"><tr><th class="px-3 py-3">#</th><th class="px-3 py-3">Opportunity</th><th>Account</th><th>Stage</th><th>Value</th><th>Probability</th><th>Close</th><th></th></tr></thead>
+                <thead class="bg-slate-50 text-left text-slate-500"><tr><th class="px-3 py-3">#</th><th class="px-3 py-3">Opportunity</th><th>Account</th><th>Assigned to</th><th>Stage</th><th>Value</th><th>Probability</th><th>Close</th><th></th></tr></thead>
                 <tbody>
                     @forelse ($opportunities as $opportunity)
                         <tr class="border-t border-slate-100">
                             <td class="px-3 py-3 tabular-nums text-slate-500">{{ $opportunities->firstItem() + $loop->index }}</td>
                             <td class="px-3 py-3"><a class="font-medium text-teal-800" href="{{ route('opportunities.show', $opportunity) }}">{{ $opportunity->name }}</a><div class="text-xs text-slate-500">{{ $opportunity->reference }}</div></td>
                             <td>{{ $opportunity->account?->name }}</td>
+                            <td>{{ $opportunity->owner?->name }}</td>
                             <td>{{ $opportunity->stage?->name }}</td>
                             <td>{{ number_format((float) $opportunity->deal_value, 0) }}</td>
                             <td>{{ $opportunity->probability }}%</td>
@@ -34,7 +35,7 @@
                             <td class="px-3 py-3"><x-delete-entry :id="$opportunity->id" /></td>
                         </tr>
                     @empty
-                        <tr><td colspan="8" class="px-3 py-8 text-center text-slate-500">No opportunities yet.</td></tr>
+                        <tr><td colspan="9" class="px-3 py-8 text-center text-slate-500">No opportunities yet.</td></tr>
                     @endforelse
                 </tbody>
             </table>

@@ -47,7 +47,7 @@
         <div class="mt-4 grid gap-4 rounded-2xl bg-white p-6 shadow-sm md:grid-cols-2">
             @foreach ([
                 'Email' => $lead->email, 'Mobile' => $lead->mobile, 'Alternate' => $lead->alternate_mobile,
-                'Owner' => $lead->owner?->name, 'Source' => $lead->source?->name, 'Campaign' => $lead->campaign_name ?: $lead->lead_campaign,
+                'Assigned to' => $lead->owner?->name, 'Source' => $lead->source?->name, 'Campaign' => $lead->campaign_name ?: $lead->lead_campaign,
                 'Channel' => $lead->external_platform === 'facebook' ? 'Facebook' : ($lead->external_platform === 'instagram' ? 'Instagram' : null),
                 'Ad set' => $lead->ad_set_name, 'Job title' => $lead->job_title,
                 'Industry' => $lead->industry?->name, 'Brand' => $lead->interested_brand,
