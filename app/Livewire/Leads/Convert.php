@@ -5,7 +5,9 @@ namespace App\Livewire\Leads;
 use App\Models\Account;
 use App\Models\Contact;
 use App\Models\Lead;
+use App\Services\AccountService;
 use App\Services\LeadConversionService;
+use Illuminate\Validation\ValidationException;
 use Livewire\Component;
 
 class Convert extends Component
@@ -16,15 +18,15 @@ class Convert extends Component
 
     public bool $reviewing = false;
 
-    public function mount(Lead $lead): void
+    public function mount(Lead $lead, AccountService $accounts): void
     {
         $this->lead = Lead::query()->with(['stage', 'source', 'owner'])->findOrFail($lead->id);
         $this->authorize('view', $this->lead);
         abort_unless(auth()->user()->can('opportunities.create'), 403);
+        $matched = $this->matchedAccount($accounts);
         $this->form = [
-            'account_id' => '',
+            'account_id' => $matched?->id ?: '',
             'account_name' => $this->lead->company_name ?: $this->lead->full_name,
-            'confirm_new_account' => false,
             'contact_id' => '',
             'name' => trim($this->lead->full_name.' - '.$this->lead->interested_brand),
             'type' => '',
@@ -54,13 +56,45 @@ class Convert extends Component
         return redirect()->route('opportunities.edit', $opportunity);
     }
 
-    public function render()
+    public function render(AccountService $accounts)
     {
+        $matched = $this->matchedAccount($accounts);
+        $conflict = null;
+        try {
+            $accounts->findDuplicate(
+                (int) $this->lead->business_unit_id,
+                $this->lead->email,
+                $this->lead->mobile,
+                null,
+                'convert',
+            );
+        } catch (ValidationException $exception) {
+            $conflict = collect($exception->errors())->flatten()->first();
+            $matched = null;
+        }
+
         return view('livewire.leads.convert', [
-            'accounts' => Account::query()->orderBy('name')->get(),
+            'matchedAccount' => $matched,
+            'accountConflict' => $conflict,
+            'accounts' => $matched ? collect() : Account::query()->orderBy('name')->get(),
             'contacts' => $this->form['account_id']
                 ? Contact::query()->where('account_id', $this->form['account_id'])->get()
                 : collect(),
         ])->layout('components.layouts.app');
+    }
+
+    private function matchedAccount(AccountService $accounts): ?Account
+    {
+        try {
+            return $accounts->findDuplicate(
+                (int) $this->lead->business_unit_id,
+                $this->lead->email,
+                $this->lead->mobile,
+                null,
+                'convert',
+            );
+        } catch (ValidationException) {
+            return null;
+        }
     }
 }

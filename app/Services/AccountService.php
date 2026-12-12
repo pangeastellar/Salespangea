@@ -7,6 +7,7 @@ use App\Models\Contact;
 use App\Models\User;
 use App\Support\Normalizer;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class AccountService
 {
@@ -42,6 +43,14 @@ class AccountService
                 'description' => $this->nullString($data['description'] ?? null),
             ];
 
+            $duplicate = $this->findDuplicate($businessUnitId, $payload['email'], $payload['mobile'], $account?->id);
+            if ($duplicate) {
+                $field = $payload['email'] && $duplicate->email === $payload['email'] ? 'email' : 'mobile';
+                throw ValidationException::withMessages([
+                    'account.'.$field => 'An account with this '.$field.' already exists: '.$duplicate->name.'.',
+                ]);
+            }
+
             if ($account) {
                 $account->update($payload);
 
@@ -59,6 +68,37 @@ class AccountService
         return Account::withoutGlobalScopes()
             ->where('business_unit_id', $businessUnitId)
             ->whereRaw('lower(name) = ?', [mb_strtolower(trim($name))])
+            ->when($ignoreId, fn ($query) => $query->whereKeyNot($ignoreId))
+            ->first();
+    }
+
+    public function findDuplicate(int $businessUnitId, ?string $email, ?string $mobile, ?int $ignoreId = null, string $errorPrefix = 'account'): ?Account
+    {
+        $email = Normalizer::email($email);
+        $mobile = Normalizer::phone($mobile);
+
+        $byEmail = $this->matchField($businessUnitId, 'email', $email, $ignoreId);
+        $byMobile = $this->matchField($businessUnitId, 'mobile', $mobile, $ignoreId);
+
+        if ($byEmail && $byMobile && (int) $byEmail->id !== (int) $byMobile->id) {
+            throw ValidationException::withMessages([
+                $errorPrefix.'.email' => 'This email belongs to '.$byEmail->name.' and this mobile belongs to '.$byMobile->name.'.',
+                $errorPrefix.'.mobile' => 'This email belongs to '.$byEmail->name.' and this mobile belongs to '.$byMobile->name.'.',
+            ]);
+        }
+
+        return $byEmail ?? $byMobile;
+    }
+
+    private function matchField(int $businessUnitId, string $column, ?string $value, ?int $ignoreId = null): ?Account
+    {
+        if ($value === null) {
+            return null;
+        }
+
+        return Account::withoutGlobalScopes()
+            ->where('business_unit_id', $businessUnitId)
+            ->where($column, $value)
             ->when($ignoreId, fn ($query) => $query->whereKeyNot($ignoreId))
             ->first();
     }

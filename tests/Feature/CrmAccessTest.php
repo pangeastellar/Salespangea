@@ -16,6 +16,7 @@ use App\Models\OpportunityStage;
 use App\Models\OwnershipHistory;
 use App\Models\StatusHistory;
 use App\Models\User;
+use App\Services\AccountService;
 use App\Services\LeadConversionService;
 use App\Services\LeadService;
 use App\Services\PipelineService;
@@ -227,7 +228,6 @@ it('converts a qualified lead once and keeps the original', function () {
 
     $input = [
         'account_name' => 'Acme Foods',
-        'confirm_new_account' => true,
         'name' => 'Acme franchise',
         'deal_value' => 150000,
         'probability' => 30,
@@ -236,6 +236,8 @@ it('converts a qualified lead once and keeps the original', function () {
     $opportunity = app(LeadConversionService::class)->convert($exec, $lead, $input);
 
     expect($opportunity->lead_id)->toBe($lead->id);
+    expect($opportunity->account_id)->not->toBeNull();
+    expect(Account::query()->count())->toBe(1);
     expect(fn () => app(LeadConversionService::class)->convert($exec, $lead->fresh(), $input))
         ->toThrow(ValidationException::class);
 
@@ -243,6 +245,92 @@ it('converts a qualified lead once and keeps the original', function () {
     expect($fresh)->not->toBeNull();
     expect($fresh->converted_at)->not->toBeNull();
     expect($fresh->deleted_at ?? null)->toBeNull();
+});
+
+it('reuses an existing account when converting a lead with the same email or mobile', function () {
+    $admin = crmUser(Roles::ADMIN, $this->pfl->id);
+    $this->actingAs($admin);
+    $qualified = LeadStage::query()->where('slug', 'qualified')->value('id');
+    $first = makeLead($this->pfl->id, $admin->id, [
+        'lead_stage_id' => $qualified,
+        'email' => 'same.customer@example.com',
+        'mobile' => '9876500001',
+        'company_name' => 'First Co',
+    ]);
+    $second = makeLead($this->pfl->id, $admin->id, [
+        'lead_stage_id' => $qualified,
+        'email' => 'same.customer@example.com',
+        'mobile' => '9876500002',
+        'company_name' => 'Second Co',
+        'first_name' => 'Other',
+    ]);
+
+    $firstDeal = app(LeadConversionService::class)->convert($admin, $first, [
+        'account_name' => 'First Co',
+        'name' => 'First deal',
+        'deal_value' => 10000,
+        'probability' => 20,
+    ]);
+    $secondDeal = app(LeadConversionService::class)->convert($admin, $second, [
+        'account_name' => 'Second Co',
+        'name' => 'Second deal',
+        'deal_value' => 20000,
+        'probability' => 20,
+    ]);
+
+    expect(Account::query()->count())->toBe(1)
+        ->and($secondDeal->account_id)->toBe($firstDeal->account_id);
+});
+
+it('blocks conversion when email and mobile match two different accounts', function () {
+    $admin = crmUser(Roles::ADMIN, $this->pfl->id);
+    $this->actingAs($admin);
+    Account::query()->create([
+        'business_unit_id' => $this->pfl->id,
+        'owner_id' => $admin->id,
+        'name' => 'Email Account',
+        'email' => 'split@example.com',
+        'mobile' => '9000000001',
+    ]);
+    Account::query()->create([
+        'business_unit_id' => $this->pfl->id,
+        'owner_id' => $admin->id,
+        'name' => 'Mobile Account',
+        'email' => 'other@example.com',
+        'mobile' => '9000000002',
+    ]);
+    $lead = makeLead($this->pfl->id, $admin->id, [
+        'lead_stage_id' => LeadStage::query()->where('slug', 'qualified')->value('id'),
+        'email' => 'split@example.com',
+        'mobile' => '9000000002',
+    ]);
+
+    expect(fn () => app(LeadConversionService::class)->convert($admin, $lead, [
+        'name' => 'Split deal',
+        'probability' => 20,
+    ]))->toThrow(ValidationException::class);
+});
+
+it('blocks saving an account with a duplicate email or mobile in the same unit', function () {
+    $admin = crmUser(Roles::ADMIN, $this->pfl->id);
+    $this->actingAs($admin);
+    Account::query()->create([
+        'business_unit_id' => $this->pfl->id,
+        'owner_id' => $admin->id,
+        'name' => 'Existing Customer',
+        'email' => 'dup@example.com',
+        'mobile' => '9111111111',
+    ]);
+
+    expect(fn () => app(AccountService::class)->persist($admin, [
+        'name' => 'New Customer',
+        'business_unit_id' => $this->pfl->id,
+        'owner_id' => $admin->id,
+        'email' => 'dup@example.com',
+        'mobile' => '9222222222',
+        'account_type_id' => '',
+        'industry_id' => '',
+    ]))->toThrow(ValidationException::class);
 });
 
 it('records stage and ownership changes', function () {
@@ -373,7 +461,6 @@ it('shows account, contact and opportunity on the converted tab', function () {
     ]);
     app(LeadConversionService::class)->convert($admin, $lead, [
         'account_name' => 'Harbor Foods',
-        'confirm_new_account' => true,
         'name' => 'Harbor cafe deal',
         'deal_value' => 150000,
         'probability' => 30,

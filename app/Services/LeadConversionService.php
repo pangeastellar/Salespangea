@@ -92,16 +92,20 @@ class LeadConversionService
             return $account;
         }
 
+        $existing = $this->accounts->findDuplicate(
+            (int) $lead->business_unit_id,
+            $lead->email,
+            $lead->mobile,
+            null,
+            'convert',
+        );
+        if ($existing) {
+            return $existing;
+        }
+
         $name = trim((string) ($input['account_name'] ?? ''));
         if ($name === '') {
             $name = $lead->company_name ?: $lead->full_name;
-        }
-
-        $existing = $this->accounts->duplicateName((int) $lead->business_unit_id, $name);
-        if ($existing && empty($input['confirm_new_account'])) {
-            throw ValidationException::withMessages([
-                'convert.account_name' => 'An account named '.$existing->name.' already exists. Choose it or confirm a new account.',
-            ]);
         }
 
         return Account::query()->create([
@@ -109,9 +113,9 @@ class LeadConversionService
             'owner_id' => $actor->seesOnlyOwnedRecords() ? $actor->id : ($lead->owner_id ?: $actor->id),
             'name' => $name,
             'company_name' => $lead->company_name,
-            'email' => $lead->email,
-            'mobile' => $lead->mobile,
-            'alternate_mobile' => $lead->alternate_mobile,
+            'email' => Normalizer::email($lead->email),
+            'mobile' => Normalizer::phone($lead->mobile),
+            'alternate_mobile' => Normalizer::phone($lead->alternate_mobile),
             'address' => $lead->address,
             'city' => $lead->city,
             'state' => $lead->state,
@@ -130,12 +134,28 @@ class LeadConversionService
             return $contact;
         }
 
+        $email = Normalizer::email($lead->email);
+        $mobile = Normalizer::phone($lead->mobile);
+        $existing = $account->contacts()
+            ->where(function ($query) use ($email, $mobile) {
+                if ($email !== null) {
+                    $query->orWhere('email', $email);
+                }
+                if ($mobile !== null) {
+                    $query->orWhere('mobile', $mobile);
+                }
+            })
+            ->first();
+        if ($existing) {
+            return $existing;
+        }
+
         $contact = $account->contacts()->create([
             'business_unit_id' => $account->business_unit_id,
             'first_name' => $lead->first_name,
             'last_name' => $lead->last_name,
-            'email' => Normalizer::email($lead->email),
-            'mobile' => Normalizer::phone($lead->mobile),
+            'email' => $email,
+            'mobile' => $mobile,
             'is_primary' => $account->contacts()->count() === 0,
         ]);
 
