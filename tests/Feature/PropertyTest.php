@@ -219,6 +219,33 @@ it('lets only a super admin delete a property from the list and the edit form', 
         ->and(Property::query()->whereKey($edited->id)->exists())->toBeFalse();
 });
 
+it('lets a pangea executive create a property with agents loaded in the dropdown', function () {
+    $owner = propertyUser(Roles::ADMIN, $this->pangea->id);
+    $exec = propertyUser(Roles::SALES_EXECUTIVE, $this->pangea->id);
+    $agent = propertyAgent($this->pangea->id, $owner->id, [
+        'first_name' => 'Fetched',
+        'last_name' => 'Partner',
+        'phone' => '9000011111',
+    ]);
+
+    Livewire::actingAs($exec)
+        ->test(PropertyForm::class)
+        ->assertSee('Fetched Partner')
+        ->assertSet('property.agent_id', $agent->id)
+        ->set('property.name', 'Exec Shop')
+        ->set('property.location', 'SG Highway')
+        ->set('property.type', 'shop_showroom')
+        ->set('property.floor', 'Ground')
+        ->set('property.area_sqft', '500')
+        ->set('property.rent_asking', '40000')
+        ->call('save')
+        ->assertHasNoErrors()
+        ->assertRedirect();
+
+    $this->actingAs($exec);
+    expect(Property::query()->where('name', 'Exec Shop')->value('agent_id'))->toBe($agent->id);
+});
+
 function propertyUser(string $role, ?int $unitId = null): User
 {
     $user = User::factory()->create([

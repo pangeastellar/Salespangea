@@ -15,7 +15,11 @@ class Dashboard extends Component
         abort_unless($user->can('pipeline.view') || $user->can('leads.view') || $user->can('accounts.view'), 403);
 
         $openLeads = $user->can('leads.view')
-            ? Lead::query()->whereNull('archived_at')->whereNull('converted_at')->count()
+            ? Lead::query()
+                ->whereNull('archived_at')
+                ->whereNull('converted_at')
+                ->whereDoesntHave('stage', fn ($query) => $query->where('slug', 'disqualified'))
+                ->count()
             : 0;
 
         $overdue = $user->can('activities.view')

@@ -45,12 +45,16 @@ class Form extends Component
         $actor = auth()->user();
         $record = $record ? Lead::query()->findOrFail($record instanceof Lead ? $record->id : $record) : null;
         $this->leadId = $record?->id;
-        $this->tab = request('tab', 'overview');
         $this->activity = $this->blankActivity();
 
         if ($record) {
             abort_unless($actor->can('view', $record), 403);
             $this->canEdit = $actor->can('update', $record);
+            $requested = (string) request('tab', '');
+            $current = LeadStage::tabForSlug($record->stage?->slug);
+            $this->tab = $requested === 'activity' || in_array($requested, LeadStage::pipelineSlugs(), true)
+                ? $requested
+                : $current;
             $this->lead = [
                 'first_name' => $record->first_name,
                 'last_name' => $record->last_name,
@@ -93,20 +97,30 @@ class Form extends Component
         }
     }
 
-    public function setTab(string $tab): void
+    public function setTab(string $tab, LeadService $leads): void
     {
-        $this->tab = $tab;
-        $group = match ($tab) {
-            'notes' => 'note',
-            'tasks' => 'task',
-            'calls' => 'call',
-            'meetings' => 'meeting',
-            'emails' => 'email',
-            default => null,
-        };
-        if ($group) {
-            $this->activity['activity_type_id'] = ActivityType::query()->where('group', $group)->value('id');
+        if ($tab !== 'activity' && ! in_array($tab, LeadStage::pipelineSlugs(), true)) {
+            return;
         }
+
+        $this->tab = $tab;
+
+        if ($tab === 'activity' || $tab === 'converted' || ! $this->canEdit || ! $this->leadId) {
+            return;
+        }
+
+        $stage = LeadStage::query()->where('slug', $tab)->where('is_active', true)->where('is_converted', false)->first();
+        if (! $stage) {
+            return;
+        }
+
+        $lead = Lead::query()->findOrFail($this->leadId);
+        if ($lead->converted_at || (int) $lead->lead_stage_id === (int) $stage->id) {
+            return;
+        }
+
+        $this->lead['lead_stage_id'] = $stage->id;
+        $leads->persist(auth()->user(), $this->lead, $lead, true);
     }
 
     public function save(LeadService $leads, CustomFieldService $fields)
@@ -178,6 +192,15 @@ class Form extends Component
         return redirect()->route('leads.index');
     }
 
+    public function disqualify(LeadService $leads)
+    {
+        $lead = Lead::query()->findOrFail($this->leadId);
+        $leads->disqualify(auth()->user(), $lead);
+        session()->flash('status', 'Lead disqualified.');
+
+        return redirect()->route('leads.edit', $lead);
+    }
+
     public function deleteEntry(LeadService $leads)
     {
         $lead = Lead::query()->findOrFail($this->leadId);
@@ -198,23 +221,21 @@ class Form extends Component
     {
         $unitId = $this->lead['business_unit_id'] ?? null;
         $record = $this->leadId ? Lead::query()->with([
-            'stage', 'source', 'owner', 'industry', 'businessUnit', 'opportunity', 'duplicateOf',
+            'stage', 'source', 'owner', 'industry', 'businessUnit', 'duplicateOf',
+            'account', 'contact', 'opportunity',
             'activities.type', 'activities.assignee', 'activities.creator', 'documents',
             'statusHistories.user', 'ownershipHistories.toUser',
         ])->find($this->leadId) : null;
 
-        $activities = $record?->activities ?? collect();
-        $groups = [
-            'calls' => ['call'],
-            'meetings' => ['meeting'],
-            'emails' => ['email'],
-            'notes' => ['note'],
-            'tasks' => ['task', 'follow_up'],
-        ];
-
         return view('livewire.leads.form', [
             'record' => $record,
-            'stages' => LeadStage::query()->where('is_active', true)->where('is_converted', false)->orderBy('sort_order')->get(),
+            'pipeline' => LeadStage::pipeline(),
+            'currentStageTab' => LeadStage::tabForSlug($record?->stage?->slug),
+            'stages' => LeadStage::query()
+                ->where('is_active', true)
+                ->where('is_converted', false)
+                ->orderBy('sort_order')
+                ->get(),
             'sources' => LeadSource::query()->where('is_active', true)->orderBy('sort_order')->get(),
             'industries' => Industry::query()->where('is_active', true)->orderBy('name')->get(),
             'units' => auth()->user()->canAccessAllUnits() ? BusinessUnit::query()->where('is_active', true)->orderBy('name')->get() : collect(),
@@ -225,9 +246,6 @@ class Form extends Component
             'users' => $record
                 ? User::query()->where('business_unit_id', $record->business_unit_id)->where('is_active', true)->orderBy('name')->get()
                 : collect(),
-            'visibleActivities' => isset($groups[$this->tab])
-                ? $activities->filter(fn ($activity) => in_array($activity->type?->group, $groups[$this->tab], true))
-                : $activities,
         ])->layout('components.layouts.app');
     }
 

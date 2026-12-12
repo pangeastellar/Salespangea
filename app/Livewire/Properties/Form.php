@@ -6,6 +6,7 @@ use App\Livewire\Concerns\DeletesAsSuperAdmin;
 use App\Models\Agent;
 use App\Models\Document;
 use App\Models\Property;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Livewire\Component;
@@ -43,7 +44,11 @@ class Form extends Component
         } else {
             abort_unless($actor->can('create', Property::class), 403);
             $this->canEdit = true;
-            $agentId = request()->integer('agent') ?: '';
+            $agents = $this->catalogAgents();
+            $requested = request()->integer('agent');
+            $agentId = $requested && $agents->contains('id', $requested)
+                ? $requested
+                : ($agents->count() === 1 ? $agents->first()->id : '');
             $this->property = [
                 'agent_id' => $agentId,
                 'name' => '', 'location' => '', 'description' => '',
@@ -74,7 +79,7 @@ class Form extends Component
         $this->blankOptionalFields();
 
         $this->validate([
-            'property.agent_id' => 'required|integer|exists:agents,id',
+            'property.agent_id' => ['required', 'integer', Rule::exists(Agent::class, 'id')],
             'property.name' => 'required|string|max:255',
             'property.location' => 'required|string|max:255',
             'property.description' => 'nullable|string|max:5000',
@@ -195,9 +200,17 @@ class Form extends Component
             'parkingOptions' => $this->withCurrent(Property::YES_NO, $this->property['parking_spaces'] ?? null),
             'stages' => Property::STAGES,
             'areaUnits' => Property::AREA_UNITS,
-            'agents' => Agent::query()->orderBy('first_name')->orderBy('last_name')->get(),
+            'agents' => $this->catalogAgents(),
             'existingDocuments' => $record?->documents ?? collect(),
         ])->layout('components.layouts.app', ['title' => $this->propertyId ? 'Edit property' : 'New property']);
+    }
+
+    /**
+     * @return Collection<int, Agent>
+     */
+    private function catalogAgents()
+    {
+        return Agent::query()->orderBy('first_name')->orderBy('last_name')->get();
     }
 
     private function storeUploads(Property $property): void

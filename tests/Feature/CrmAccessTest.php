@@ -289,3 +289,124 @@ it('calculates weighted pipeline from open deals only', function () {
     expect($summary['weighted'])->toEqual(10000.0);
     expect($summary['count'])->toBe(2);
 });
+
+it('disqualifies a lead from the header action', function () {
+    $admin = crmUser(Roles::ADMIN, $this->pfl->id);
+    $lead = makeLead($this->pfl->id, $admin->id);
+
+    Livewire::actingAs($admin)
+        ->test(LeadForm::class, ['record' => $lead->id])
+        ->assertSee('Disqualify lead')
+        ->call('disqualify')
+        ->assertRedirect(route('leads.edit', $lead));
+
+    expect($lead->fresh()->stage?->slug)->toBe('disqualified');
+
+    Livewire::actingAs($admin)
+        ->test(LeadForm::class, ['record' => $lead->id])
+        ->assertDontSee('Disqualify lead')
+        ->assertSee('This lead is disqualified.');
+});
+
+it('shows pipeline stage tabs with activity on the right and save at both ends', function () {
+    $admin = crmUser(Roles::ADMIN, $this->pfl->id);
+    $lead = makeLead($this->pfl->id, $admin->id);
+
+    $page = Livewire::actingAs($admin)->test(LeadForm::class, ['record' => $lead->id]);
+    $page->assertSee('New Lead')
+        ->assertSee('Attempting Contact')
+        ->assertSee('Contacted')
+        ->assertSee('Qualified')
+        ->assertSee('Nurturing / Follow-up')
+        ->assertSee('Converted')
+        ->assertSee('Log activity')
+        ->assertSee('Save lead');
+
+    foreach (['new', 'attempting-contact', 'contacted', 'qualified', 'nurturing', 'converted'] as $tab) {
+        $page->call('setTab', $tab)->assertSee('Log activity')->assertSee('Save lead');
+    }
+
+    $page->call('setTab', 'new')->assertSee('Lead received through website, calls, referrals or marketing.');
+    $page->call('setTab', 'converted')->assertSee('Converted into Account, Contact and Opportunity.');
+    $page->assertSee('See all activity');
+    $page->call('setTab', 'activity')->assertSee('All activity')->assertSee('Log activity')->assertDontSee('See all activity');
+});
+
+it('shows five latest activities and the rest on the activity tab', function () {
+    $admin = crmUser(Roles::ADMIN, $this->pfl->id);
+    $this->actingAs($admin);
+    $lead = makeLead($this->pfl->id, $admin->id);
+    $typeId = ActivityType::query()->where('slug', 'task')->value('id');
+
+    foreach (range(1, 6) as $index) {
+        Activity::query()->create([
+            'business_unit_id' => $this->pfl->id,
+            'lead_id' => $lead->id,
+            'activity_type_id' => $typeId,
+            'subject' => 'Note '.$index,
+            'activity_date' => now()->subDays(6 - $index)->toDateString(),
+            'assigned_to' => $admin->id,
+            'created_by' => $admin->id,
+        ]);
+    }
+
+    $page = Livewire::actingAs($admin)->test(LeadForm::class, ['record' => $lead->id]);
+    $page->assertSee('Note 6')
+        ->assertSee('Note 2')
+        ->assertDontSee('Note 1')
+        ->assertSee('See all activity');
+
+    $page->call('setTab', 'activity')
+        ->assertSee('Note 1')
+        ->assertSee('Note 6')
+        ->assertSee('Log activity');
+});
+
+it('shows account, contact and opportunity on the converted tab', function () {
+    $admin = crmUser(Roles::ADMIN, $this->pfl->id);
+    $this->actingAs($admin);
+    $lead = makeLead($this->pfl->id, $admin->id, [
+        'lead_stage_id' => LeadStage::query()->where('slug', 'qualified')->value('id'),
+        'company_name' => 'Harbor Foods',
+        'first_name' => 'Meera',
+        'last_name' => 'Kapoor',
+    ]);
+    app(LeadConversionService::class)->convert($admin, $lead, [
+        'account_name' => 'Harbor Foods',
+        'confirm_new_account' => true,
+        'name' => 'Harbor cafe deal',
+        'deal_value' => 150000,
+        'probability' => 30,
+    ]);
+
+    Livewire::actingAs($admin)
+        ->test(LeadForm::class, ['record' => $lead->id])
+        ->call('setTab', 'converted')
+        ->assertSee('Harbor Foods')
+        ->assertSee('Meera Kapoor')
+        ->assertSee('Harbor cafe deal');
+});
+
+it('shows opportunity timeline beside the form', function () {
+    $admin = crmUser(Roles::ADMIN, $this->pfl->id);
+    $account = Account::query()->create([
+        'business_unit_id' => $this->pfl->id,
+        'owner_id' => $admin->id,
+        'name' => 'Timeline Account',
+    ]);
+    $opportunity = Opportunity::query()->create([
+        'name' => 'Timeline Deal',
+        'business_unit_id' => $this->pfl->id,
+        'account_id' => $account->id,
+        'owner_id' => $admin->id,
+        'deal_value' => 1000,
+        'probability' => 10,
+        'opportunity_stage_id' => OpportunityStage::query()->where('slug', 'qualification')->value('id'),
+    ]);
+
+    Livewire::actingAs($admin)
+        ->test(OpportunityForm::class, ['record' => $opportunity->id])
+        ->assertSee('Timeline')
+        ->assertSee('Add activity')
+        ->assertSee('Save opportunity');
+});

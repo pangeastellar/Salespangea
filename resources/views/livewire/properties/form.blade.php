@@ -7,9 +7,21 @@
                     <select wire:model="property.agent_id" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
                         <option value="">Select</option>
                         @foreach ($agents as $agent)
-                            <option value="{{ $agent->id }}">{{ $agent->full_name }}</option>
+                            <option value="{{ $agent->id }}">{{ $agent->full_name }}@if ($agent->phone) · {{ $agent->phone }}@endif</option>
                         @endforeach
                     </select>
+                    @if ($agents->isEmpty())
+                        <p class="mt-1 text-xs text-amber-800">No agents in your unit yet.
+                            @can('create', \App\Models\Agent::class)
+                                <a class="font-semibold underline" href="{{ route('agents.create') }}">Create an agent</a>
+                                then return here — the list loads automatically.
+                            @endcan
+                        </p>
+                    @elseif (! $propertyId)
+                        @can('create', \App\Models\Agent::class)
+                            <p class="mt-1 text-xs text-slate-500"><a class="underline" href="{{ route('agents.create') }}">Create another agent</a></p>
+                        @endcan
+                    @endif
                 </x-field>
                 <x-field label="Location" name="property.location"><input wire:model="property.location" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></x-field>
                 <x-field label="Landlord" name="property.landlord_name"><input wire:model="property.landlord_name" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></x-field>

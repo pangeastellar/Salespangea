@@ -11,7 +11,7 @@ class ActivityRedirectController extends Controller
         $this->authorize('view', $activity);
 
         if ($activity->lead_id) {
-            return redirect()->route('leads.edit', ['record' => $activity->lead_id, 'tab' => 'timeline']);
+            return redirect()->route('leads.edit', ['record' => $activity->lead_id, 'tab' => 'activity']);
         }
 
         if ($activity->opportunity_id) {

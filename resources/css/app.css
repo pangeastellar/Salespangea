@@ -83,6 +83,25 @@
     }
 }
 
+.lead-form-split {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: flex-start;
+    gap: 1rem;
+}
+
+.lead-form-pane {
+    flex: 7 1 0;
+    min-width: 0;
+}
+
+.lead-activity-pane {
+    flex: 3 1 0;
+    min-width: 0;
+    position: sticky;
+    top: 4.5rem;
+}
+
 @theme {
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';

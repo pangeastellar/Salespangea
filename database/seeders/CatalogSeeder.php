@@ -17,21 +17,40 @@ class CatalogSeeder extends Seeder
     public function run(): void
     {
         $leadStages = [
-            'New', 'Not Contacted', 'Contacted', 'Attempted to Contact', 'Connected',
-            'Interested', 'Qualified', 'Follow-up Required', 'Nurturing', 'Not Interested',
-            'Disqualified', 'Converted',
+            'new' => 'New Lead',
+            'attempting-contact' => 'Attempting Contact',
+            'contacted' => 'Contacted',
+            'qualified' => 'Qualified',
+            'nurturing' => 'Nurturing / Follow-up',
+            'converted' => 'Converted',
+            'disqualified' => 'Disqualified',
         ];
 
-        foreach ($leadStages as $index => $name) {
-            $slug = Str::slug($name);
+        $order = 1;
+        foreach ($leadStages as $slug => $name) {
             LeadStage::query()->updateOrCreate(['slug' => $slug], [
                 'name' => $name,
-                'sort_order' => $index + 1,
+                'sort_order' => $order++,
                 'is_active' => true,
                 'is_converted' => $slug === 'converted',
-                'is_system' => $slug === 'converted',
+                'is_system' => in_array($slug, ['converted', 'disqualified'], true),
             ]);
         }
+
+        $remap = [
+            'attempting-contact' => ['not-contacted', 'attempted-to-contact'],
+            'contacted' => ['connected', 'interested'],
+            'nurturing' => ['follow-up-required', 'not-interested'],
+        ];
+        foreach ($remap as $targetSlug => $fromSlugs) {
+            $targetId = LeadStage::query()->where('slug', $targetSlug)->value('id');
+            $fromIds = LeadStage::query()->whereIn('slug', $fromSlugs)->pluck('id');
+            if ($targetId && $fromIds->isNotEmpty()) {
+                Lead::withoutGlobalScopes()->whereIn('lead_stage_id', $fromIds)->update(['lead_stage_id' => $targetId]);
+            }
+        }
+
+        LeadStage::query()->whereNotIn('slug', array_keys($leadStages))->update(['is_active' => false]);
 
         $opportunityStages = [
             ['Qualification', false, false, false, false],

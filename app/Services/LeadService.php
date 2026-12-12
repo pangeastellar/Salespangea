@@ -249,6 +249,23 @@ class LeadService
         $lead->update(['archived_at' => now(), 'updated_by' => $actor->id]);
     }
 
+    public function disqualify(User $actor, Lead $lead): Lead
+    {
+        abort_unless($actor->can('update', $lead), 403);
+        if ($lead->converted_at) {
+            throw ValidationException::withMessages(['lead' => 'A converted lead cannot be disqualified.']);
+        }
+
+        $stage = LeadStage::query()->where('slug', 'disqualified')->where('is_active', true)->first();
+        if (! $stage) {
+            throw ValidationException::withMessages(['lead' => 'The disqualified stage is not available.']);
+        }
+
+        $lead->update(['lead_stage_id' => $stage->id, 'updated_by' => $actor->id]);
+
+        return $lead->refresh();
+    }
+
     public function delete(User $actor, Lead $lead): void
     {
         abort_unless($actor->hasRole('Super Admin'), 403);
