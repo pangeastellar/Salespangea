@@ -94,9 +94,9 @@
                         <p class="font-medium">{{ $review->reason === 'split_match' ? 'Email and mobile match different leads' : 'Campaign name needs a check' }}</p>
                         <p class="text-slate-500">{{ $review->businessUnit?->code }} · {{ $review->campaign_name ?: 'No campaign name' }}</p>
                         <p class="mt-1">
-                            @if ($review->lead) <a class="text-teal-800 underline" href="{{ route('leads.show', $review->lead) }}">{{ $review->lead->reference }}</a> @endif
-                            @if ($review->emailLead) <a class="text-teal-800 underline" href="{{ route('leads.show', $review->emailLead) }}">Email {{ $review->emailLead->reference }}</a> @endif
-                            @if ($review->mobileLead) <a class="text-teal-800 underline" href="{{ route('leads.show', $review->mobileLead) }}">Mobile {{ $review->mobileLead->reference }}</a> @endif
+                            @if ($review->lead) <a class="text-teal-800 underline" href="{{ route('leads.edit', $review->lead) }}">{{ $review->lead->reference }}</a> @endif
+                            @if ($review->emailLead) <a class="text-teal-800 underline" href="{{ route('leads.edit', $review->emailLead) }}">Email {{ $review->emailLead->reference }}</a> @endif
+                            @if ($review->mobileLead) <a class="text-teal-800 underline" href="{{ route('leads.edit', $review->mobileLead) }}">Mobile {{ $review->mobileLead->reference }}</a> @endif
                         </p>
                     </div>
                     <button wire:click="resolveReview({{ $review->id }})" class="text-xs">Mark reviewed</button>

@@ -18,6 +18,8 @@ class Form extends Component
 
     public array $agent = [];
 
+    public bool $canEdit = true;
+
     public function mount($record = null): void
     {
         $record = $record ? Agent::query()->findOrFail($record instanceof Agent ? $record->id : $record) : null;
@@ -25,7 +27,8 @@ class Form extends Component
         $actor = auth()->user();
 
         if ($record) {
-            abort_unless($actor->can('update', $record), 403);
+            abort_unless($actor->can('view', $record), 403);
+            $this->canEdit = $actor->can('update', $record);
             $this->agent = $record->only([
                 'first_name', 'last_name', 'email', 'phone', 'office_address', 'state', 'city',
                 'description', 'work_location', 'linkedin_url', 'instagram_url', 'facebook_url',
@@ -38,6 +41,7 @@ class Form extends Component
             }
         } else {
             abort_unless($actor->can('agents.create'), 403);
+            $this->canEdit = true;
             $this->agent = [
                 'first_name' => '', 'last_name' => '', 'email' => '', 'phone' => '',
                 'office_address' => '', 'state' => '', 'city' => '', 'city_other' => '',
@@ -136,7 +140,7 @@ class Form extends Component
 
         session()->flash('status', 'Agent saved.');
 
-        return redirect()->route('agents.show', $saved);
+        return redirect()->route('agents.edit', $saved);
     }
 
     public function deleteEntry()
@@ -160,7 +164,10 @@ class Form extends Component
         $cities = $state !== '' ? $locations->cities($state) : [];
         $unitId = (int) ($this->agent['business_unit_id'] ?? 0);
 
+        $record = $this->agentId ? Agent::query()->with('properties')->find($this->agentId) : null;
+
         return view('livewire.agents.form', [
+            'record' => $record,
             'states' => $states,
             'cities' => $cities,
             'statesUnavailable' => $states === [],

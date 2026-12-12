@@ -22,7 +22,7 @@ class RepeatMetaEnquiry extends Notification
         return [
             'title' => 'Meta enquiry repeated',
             'body' => trim($this->lead->full_name).' sent another Meta form.',
-            'url' => route('leads.show', $this->lead),
+            'url' => route('leads.edit', $this->lead),
         ];
     }
 }

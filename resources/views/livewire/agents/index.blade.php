@@ -58,7 +58,7 @@
                     <tr class="border-t border-slate-100">
                         <td class="px-3 py-3 tabular-nums text-slate-500">{{ $agents->firstItem() + $loop->index }}</td>
                         <td class="px-3 py-3">
-                            <a class="font-medium text-teal-800" href="{{ route('agents.show', $agent) }}">{{ $agent->full_name }}</a>
+                            <a class="font-medium text-teal-800" href="{{ route('agents.edit', $agent) }}">{{ $agent->full_name }}</a>
                             <div class="text-xs text-slate-500">{{ $agent->reference }}</div>
                         </td>
                         <td>{{ $agent->phone }}</td>

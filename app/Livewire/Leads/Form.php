@@ -3,20 +3,26 @@
 namespace App\Livewire\Leads;
 
 use App\Livewire\Concerns\DeletesAsSuperAdmin;
+use App\Models\Activity;
+use App\Models\ActivityType;
 use App\Models\BusinessUnit;
+use App\Models\Document;
 use App\Models\Industry;
 use App\Models\Lead;
 use App\Models\LeadSource;
 use App\Models\LeadStage;
 use App\Models\User;
+use App\Services\ActivityService;
 use App\Services\CustomFieldService;
 use App\Services\LeadService;
 use Illuminate\Validation\ValidationException;
 use Livewire\Component;
+use Livewire\WithFileUploads;
 
 class Form extends Component
 {
     use DeletesAsSuperAdmin;
+    use WithFileUploads;
 
     public ?int $leadId = null;
 
@@ -26,14 +32,25 @@ class Form extends Component
 
     public bool $confirmDuplicate = false;
 
+    public bool $canEdit = true;
+
+    public string $tab = 'overview';
+
+    public array $activity = [];
+
+    public $upload;
+
     public function mount($record = null): void
     {
         $actor = auth()->user();
         $record = $record ? Lead::query()->findOrFail($record instanceof Lead ? $record->id : $record) : null;
         $this->leadId = $record?->id;
+        $this->tab = request('tab', 'overview');
+        $this->activity = $this->blankActivity();
 
         if ($record) {
-            abort_unless($actor->can('update', $record), 403);
+            abort_unless($actor->can('view', $record), 403);
+            $this->canEdit = $actor->can('update', $record);
             $this->lead = [
                 'first_name' => $record->first_name,
                 'last_name' => $record->last_name,
@@ -62,6 +79,7 @@ class Form extends Component
             $this->custom = app(CustomFieldService::class)->valuesFor($record);
         } else {
             abort_unless($actor->can('leads.create'), 403);
+            $this->canEdit = true;
             $this->lead = [
                 'first_name' => '', 'last_name' => '', 'company_name' => '', 'email' => '', 'mobile' => '',
                 'alternate_mobile' => '', 'country' => 'India', 'state' => '', 'city' => '', 'job_title' => '', 'address' => '',
@@ -75,8 +93,25 @@ class Form extends Component
         }
     }
 
+    public function setTab(string $tab): void
+    {
+        $this->tab = $tab;
+        $group = match ($tab) {
+            'notes' => 'note',
+            'tasks' => 'task',
+            'calls' => 'call',
+            'meetings' => 'meeting',
+            'emails' => 'email',
+            default => null,
+        };
+        if ($group) {
+            $this->activity['activity_type_id'] = ActivityType::query()->where('group', $group)->value('id');
+        }
+    }
+
     public function save(LeadService $leads, CustomFieldService $fields)
     {
+        abort_unless($this->canEdit, 403);
         $this->validate([
             'lead.first_name' => 'required|string|max:100',
             'lead.email' => 'nullable|email|max:255',
@@ -94,7 +129,53 @@ class Form extends Component
         $fields->sync($saved, 'lead', $this->custom);
         session()->flash('status', 'Lead saved.');
 
-        return redirect()->route('leads.show', $saved);
+        return redirect()->route('leads.edit', $saved);
+    }
+
+    public function saveActivity(ActivityService $activities): void
+    {
+        $lead = Lead::query()->findOrFail($this->leadId);
+        $this->validate([
+            'activity.subject' => 'required|string|max:255',
+            'activity.activity_type_id' => 'required|exists:activity_types,id',
+            'activity.activity_date' => 'required|date',
+            'activity.next_follow_up_date' => 'nullable|date',
+        ]);
+        $activities->log(auth()->user(), $lead, $this->activity);
+        $this->activity = $this->blankActivity();
+        session()->flash('status', 'Activity saved.');
+    }
+
+    public function complete(int $activityId, ActivityService $activities): void
+    {
+        $activities->complete(auth()->user(), Activity::query()->findOrFail($activityId));
+    }
+
+    public function saveDocument(): void
+    {
+        $lead = Lead::query()->findOrFail($this->leadId);
+        $this->authorize('create', Document::class);
+        $this->validate(['upload' => 'required|file|max:10240']);
+        $path = $this->upload->store('documents', 'local');
+        $lead->documents()->create([
+            'business_unit_id' => $lead->business_unit_id,
+            'disk' => 'local',
+            'path' => $path,
+            'original_name' => $this->upload->getClientOriginalName(),
+            'mime' => $this->upload->getMimeType(),
+            'size' => $this->upload->getSize(),
+            'uploaded_by' => auth()->id(),
+        ]);
+        $this->upload = null;
+    }
+
+    public function archive(LeadService $leads)
+    {
+        $lead = Lead::query()->findOrFail($this->leadId);
+        $leads->archive(auth()->user(), $lead);
+        session()->flash('status', 'Lead archived.');
+
+        return redirect()->route('leads.index');
     }
 
     public function deleteEntry(LeadService $leads)
@@ -116,15 +197,53 @@ class Form extends Component
     public function render()
     {
         $unitId = $this->lead['business_unit_id'] ?? null;
+        $record = $this->leadId ? Lead::query()->with([
+            'stage', 'source', 'owner', 'industry', 'businessUnit', 'opportunity', 'duplicateOf',
+            'activities.type', 'activities.assignee', 'activities.creator', 'documents',
+            'statusHistories.user', 'ownershipHistories.toUser',
+        ])->find($this->leadId) : null;
+
+        $activities = $record?->activities ?? collect();
+        $groups = [
+            'calls' => ['call'],
+            'meetings' => ['meeting'],
+            'emails' => ['email'],
+            'notes' => ['note'],
+            'tasks' => ['task', 'follow_up'],
+        ];
 
         return view('livewire.leads.form', [
+            'record' => $record,
             'stages' => LeadStage::query()->where('is_active', true)->where('is_converted', false)->orderBy('sort_order')->get(),
             'sources' => LeadSource::query()->where('is_active', true)->orderBy('sort_order')->get(),
             'industries' => Industry::query()->where('is_active', true)->orderBy('name')->get(),
             'units' => auth()->user()->canAccessAllUnits() ? BusinessUnit::query()->where('is_active', true)->orderBy('name')->get() : collect(),
             'owners' => User::query()->where('is_active', true)->when($unitId, fn ($query) => $query->where('business_unit_id', $unitId))->orderBy('name')->get(),
             'definitions' => app(CustomFieldService::class)->definitions('lead'),
-            'lockedOwner' => ! auth()->user()->can('leads.assign'),
+            'lockedOwner' => ! auth()->user()->can('leads.assign') || ! $this->canEdit,
+            'types' => ActivityType::query()->where('is_active', true)->orderBy('sort_order')->get(),
+            'users' => $record
+                ? User::query()->where('business_unit_id', $record->business_unit_id)->where('is_active', true)->orderBy('name')->get()
+                : collect(),
+            'visibleActivities' => isset($groups[$this->tab])
+                ? $activities->filter(fn ($activity) => in_array($activity->type?->group, $groups[$this->tab], true))
+                : $activities,
         ])->layout('components.layouts.app');
+    }
+
+    private function blankActivity(): array
+    {
+        return [
+            'subject' => '',
+            'description' => '',
+            'activity_type_id' => ActivityType::query()->where('slug', 'task')->value('id'),
+            'activity_date' => now()->toDateString(),
+            'start_time' => '',
+            'end_time' => '',
+            'assigned_to' => auth()->id(),
+            'outcome' => '',
+            'next_follow_up_date' => '',
+            'completed' => false,
+        ];
     }
 }

@@ -11,7 +11,7 @@
                 @forelse ($accounts as $account)
                     <tr class="border-t border-slate-100">
                         <td class="px-3 py-3 tabular-nums text-slate-500">{{ $accounts->firstItem() + $loop->index }}</td>
-                        <td class="px-3 py-3"><a class="font-medium text-teal-800" href="{{ route('accounts.show', $account) }}">{{ $account->name }}</a><div class="text-xs text-slate-500">{{ $account->reference }}</div></td>
+                        <td class="px-3 py-3"><a class="font-medium text-teal-800" href="{{ route('accounts.edit', $account) }}">{{ $account->name }}</a><div class="text-xs text-slate-500">{{ $account->reference }}</div></td>
                         <td>{{ $account->type?->name }}</td><td>{{ $account->owner?->name }}</td><td>{{ $account->businessUnit?->code }}</td>
                         <td class="px-3 py-3"><x-delete-entry :id="$account->id" /></td>
                     </tr>

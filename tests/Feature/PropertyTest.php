@@ -2,7 +2,6 @@
 
 use App\Livewire\Properties\Form as PropertyForm;
 use App\Livewire\Properties\Index as PropertyIndex;
-use App\Livewire\Properties\Show as PropertyShow;
 use App\Models\Agent;
 use App\Models\BusinessUnit;
 use App\Models\Document;
@@ -65,7 +64,7 @@ it('saves a property with a picture and shows the latest discussion', function (
     Storage::disk('local')->assertExists($property->documents->first()->path);
 
     Livewire::actingAs($admin)
-        ->test(PropertyShow::class, ['property' => $property])
+        ->test(PropertyForm::class, ['record' => $property->id])
         ->set('note', 'Owner will call Friday')
         ->call('addNote')
         ->assertSee('Owner will call Friday');
@@ -96,7 +95,7 @@ it('hides a property from another business unit', function () {
 
     $this->actingAs($pfl)->get(route('properties.show', $property))->assertNotFound();
     $this->actingAs($pfl)->get(route('properties.index'))->assertDontSee('Hidden Shop');
-    $this->actingAs($pangea)->get(route('properties.show', $property))->assertOk();
+    $this->actingAs($pangea)->get(route('properties.show', $property))->assertRedirect(route('properties.edit', $property));
     expect(Document::query()->count())->toBe(0);
 });
 

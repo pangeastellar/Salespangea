@@ -23,8 +23,8 @@ class TaskAssigned extends Notification
             'title' => 'Task assigned',
             'body' => $this->activity->subject,
             'url' => $this->activity->lead_id
-                ? route('leads.show', $this->activity->lead_id)
-                : ($this->activity->opportunity_id ? route('opportunities.show', $this->activity->opportunity_id) : route('dashboard')),
+                ? route('leads.edit', $this->activity->lead_id)
+                : ($this->activity->opportunity_id ? route('opportunities.edit', $this->activity->opportunity_id) : route('dashboard')),
         ];
     }
 }

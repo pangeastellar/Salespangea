@@ -141,10 +141,37 @@
             </div>
         @endif
         <div class="flex flex-wrap gap-2">
-            <button class="rounded-lg bg-teal-700 px-4 py-2 text-sm font-semibold text-white">Save property</button>
+            @if ($canEdit)
+                <button class="rounded-lg bg-teal-700 px-4 py-2 text-sm font-semibold text-white">Save property</button>
+            @endif
             @if ($propertyId)
                 <x-delete-entry class="px-4 py-2" />
             @endif
         </div>
     </form>
+    @if ($record)
+        <div class="mt-4 rounded-2xl bg-white p-5 shadow-sm">
+            <h2 class="font-semibold">Discussion log</h2>
+            @if ($lastDiscussion)
+                <p class="mt-2 rounded-lg bg-teal-50 px-3 py-2 text-sm text-teal-900">Last discussion: {{ $lastDiscussion->body }}</p>
+            @endif
+            <ul class="mt-3 space-y-3 text-sm">
+                @forelse ($record->discussions as $discussion)
+                    <li class="border-t border-slate-100 pt-3">
+                        <p>{{ $discussion->body }}</p>
+                        <p class="text-xs text-slate-500">{{ $discussion->user?->name ?: 'Unknown' }} · {{ $discussion->created_at->format('d M Y H:i') }}</p>
+                    </li>
+                @empty
+                    <li class="text-slate-500">No discussions yet.</li>
+                @endforelse
+            </ul>
+            @if ($canEdit)
+                <form wire:submit="addNote" class="mt-4 space-y-2">
+                    <textarea wire:model="note" rows="3" placeholder="What was discussed?" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></textarea>
+                    @error('note')<p class="text-xs text-red-600">{{ $message }}</p>@enderror
+                    <button class="rounded-lg bg-teal-700 px-4 py-2 text-sm font-semibold text-white">Add discussion</button>
+                </form>
+            @endif
+        </div>
+    @endif
 </div>

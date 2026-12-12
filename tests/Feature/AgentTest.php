@@ -88,7 +88,7 @@ it('hides a partner from another business unit', function () {
 
     $this->actingAs($pfl)->get(route('agents.show', $partner))->assertNotFound();
     $this->actingAs($pfl)->get(route('agents.index'))->assertDontSee('Hidden Partner');
-    $this->actingAs($pangea)->get(route('agents.show', $partner))->assertOk();
+    $this->actingAs($pangea)->get(route('agents.show', $partner))->assertRedirect(route('agents.edit', $partner));
 });
 
 it('filters the list by state, city, and work location', function () {

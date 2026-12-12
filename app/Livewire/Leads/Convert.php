@@ -51,7 +51,7 @@ class Convert extends Component
         $opportunity = $conversions->convert(auth()->user(), $this->lead, $this->form);
         session()->flash('status', 'Lead converted. The original lead is still on file.');
 
-        return redirect()->route('opportunities.show', $opportunity);
+        return redirect()->route('opportunities.edit', $opportunity);
     }
 
     public function render()

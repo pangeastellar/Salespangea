@@ -71,7 +71,7 @@
                         <td class="px-3 py-3 tabular-nums text-slate-500">{{ $leads->firstItem() + $loop->index }}</td>
                         <td class="px-3 py-3"><input type="checkbox" value="{{ $lead->id }}" wire:model="selected"></td>
                         <td class="px-3 py-3">
-                            <a href="{{ route('leads.show', $lead) }}" class="font-medium text-teal-800">{{ $lead->full_name }}</a>
+                            <a href="{{ route('leads.edit', $lead) }}" class="font-medium text-teal-800">{{ $lead->full_name }}</a>
                             <div class="text-xs text-slate-500">{{ $lead->reference }} · {{ $lead->email ?: $lead->mobile }}</div>
                             @if ($lead->duplicateOf)
                                 <div class="text-xs font-medium text-amber-700">Duplicate of {{ $lead->duplicateOf->reference }}</div>

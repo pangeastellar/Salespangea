@@ -61,7 +61,7 @@
                     <tr class="border-t border-slate-100">
                         <td class="px-3 py-3 tabular-nums text-slate-500">{{ $properties->firstItem() + $loop->index }}</td>
                         <td class="px-3 py-3">
-                            <a class="font-medium text-teal-800" href="{{ route('properties.show', $property) }}">{{ $property->name }}</a>
+                            <a class="font-medium text-teal-800" href="{{ route('properties.edit', $property) }}">{{ $property->name }}</a>
                             <div class="text-xs text-slate-500">{{ $property->reference }}</div>
                         </td>
                         <td>{{ $property->agent?->full_name }}</td>

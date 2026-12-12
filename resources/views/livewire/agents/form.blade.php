@@ -44,10 +44,29 @@
         <x-field label="Owner" name="agent.owner_id"><select wire:model="agent.owner_id" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">@foreach ($owners as $owner)<option value="{{ $owner->id }}">{{ $owner->name }}</option>@endforeach</select></x-field>
         <div class="md:col-span-2"><x-field label="Description" name="agent.description"><textarea wire:model="agent.description" rows="3" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></textarea></x-field></div>
         <div class="flex flex-wrap gap-2 md:col-span-2">
-            <button class="rounded-lg bg-teal-700 px-4 py-2 text-sm font-semibold text-white">Save agent</button>
+            @if ($canEdit)
+                <button class="rounded-lg bg-teal-700 px-4 py-2 text-sm font-semibold text-white">Save agent</button>
+            @endif
             @if ($agentId)
                 <x-delete-entry class="px-4 py-2" />
             @endif
         </div>
     </form>
+    @if ($record)
+        <div class="mt-4 rounded-2xl bg-white p-5 shadow-sm">
+            <div class="flex items-center justify-between gap-3">
+                <h2 class="font-semibold">Properties</h2>
+                @can('properties.create')
+                    <a href="{{ route('properties.create', ['agent' => $record->id]) }}" class="rounded-lg bg-teal-700 px-3 py-2 text-sm font-semibold text-white">Add property</a>
+                @endcan
+            </div>
+            <ul class="mt-3 space-y-2 text-sm">
+                @forelse ($record->properties as $property)
+                    <li><a class="text-teal-800" href="{{ route('properties.edit', $property) }}">{{ $property->name }}</a> <span class="text-slate-500">{{ $property->location }} · {{ $property->floor }}</span></li>
+                @empty
+                    <li class="text-slate-500">No properties linked yet.</li>
+                @endforelse
+            </ul>
+        </div>
+    @endif
 </div>

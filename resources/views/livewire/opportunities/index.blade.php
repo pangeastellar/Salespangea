@@ -25,7 +25,7 @@
                     @forelse ($opportunities as $opportunity)
                         <tr class="border-t border-slate-100">
                             <td class="px-3 py-3 tabular-nums text-slate-500">{{ $opportunities->firstItem() + $loop->index }}</td>
-                            <td class="px-3 py-3"><a class="font-medium text-teal-800" href="{{ route('opportunities.show', $opportunity) }}">{{ $opportunity->name }}</a><div class="text-xs text-slate-500">{{ $opportunity->reference }}</div></td>
+                            <td class="px-3 py-3"><a class="font-medium text-teal-800" href="{{ route('opportunities.edit', $opportunity) }}">{{ $opportunity->name }}</a><div class="text-xs text-slate-500">{{ $opportunity->reference }}</div></td>
                             <td>{{ $opportunity->account?->name }}</td>
                             <td>{{ $opportunity->owner?->name }}</td>
                             <td>{{ $opportunity->stage?->name }}</td>
@@ -49,7 +49,7 @@
                     <div class="mt-2 space-y-2">
                         @foreach ($board->get($stage->id, collect()) as $card)
                             <article draggable="true" @dragstart="$event.dataTransfer.setData('text/plain', '{{ $card->id }}')" class="cursor-grab rounded-xl bg-white p-3 text-sm shadow-sm">
-                                <a href="{{ route('opportunities.show', $card) }}" class="font-medium text-teal-800">{{ $card->name }}</a>
+                                <a href="{{ route('opportunities.edit', $card) }}" class="font-medium text-teal-800">{{ $card->name }}</a>
                                 <p class="text-slate-500">{{ $card->account?->name }}</p>
                                 <p class="mt-1">{{ number_format((float) $card->deal_value, 0) }} · {{ $card->probability }}%</p>
                             </article>

@@ -23,7 +23,7 @@ class FollowUpDue extends Notification
             'title' => 'Follow-up due',
             'body' => $this->activity->subject,
             'url' => $this->activity->lead_id
-                ? route('leads.show', $this->activity->lead_id)
+                ? route('leads.edit', $this->activity->lead_id)
                 : route('dashboard'),
         ];
     }

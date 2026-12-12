@@ -26,6 +26,10 @@ class Form extends Component
 
     public ?TemporaryUploadedFile $video = null;
 
+    public bool $canEdit = true;
+
+    public string $note = '';
+
     public function mount($record = null): void
     {
         $record = $record ? Property::query()->findOrFail($record instanceof Property ? $record->id : $record) : null;
@@ -33,10 +37,12 @@ class Form extends Component
         $actor = auth()->user();
 
         if ($record) {
-            abort_unless($actor->can('update', $record), 403);
+            abort_unless($actor->can('view', $record), 403);
+            $this->canEdit = $actor->can('update', $record);
             $this->property = $this->formState($record);
         } else {
             abort_unless($actor->can('properties.create'), 403);
+            $this->canEdit = true;
             $agentId = request()->integer('agent') ?: '';
             $this->property = [
                 'agent_id' => $agentId,
@@ -145,7 +151,20 @@ class Form extends Component
         $this->storeUploads($saved);
         session()->flash('status', 'Property saved.');
 
-        return redirect()->route('properties.show', $saved);
+        return redirect()->route('properties.edit', $saved);
+    }
+
+    public function addNote(): void
+    {
+        $record = Property::query()->findOrFail($this->propertyId);
+        abort_unless(auth()->user()->can('update', $record), 403);
+        $this->validate(['note' => 'required|string|max:5000']);
+        $record->discussions()->create([
+            'user_id' => auth()->id(),
+            'body' => trim($this->note),
+        ]);
+        $this->note = '';
+        session()->flash('status', 'Discussion saved.');
     }
 
     public function deleteEntry()
@@ -161,9 +180,11 @@ class Form extends Component
 
     public function render()
     {
-        $record = $this->propertyId ? Property::query()->with('documents')->find($this->propertyId) : null;
+        $record = $this->propertyId ? Property::query()->with(['documents', 'discussions.user'])->find($this->propertyId) : null;
 
         return view('livewire.properties.form', [
+            'record' => $record,
+            'lastDiscussion' => $record?->discussions->first(),
             'types' => $this->withCurrent(Property::TYPES, $this->property['type'] ?? null, Property::LEGACY_TYPES),
             'statuses' => Property::STATUSES,
             'floors' => Property::floors(),

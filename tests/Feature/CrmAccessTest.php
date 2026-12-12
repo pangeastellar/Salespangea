@@ -2,7 +2,6 @@
 
 use App\Livewire\Leads\Form as LeadForm;
 use App\Livewire\Leads\Index as LeadIndex;
-use App\Livewire\Leads\Show as LeadShow;
 use App\Livewire\Opportunities\Form as OpportunityForm;
 use App\Livewire\Opportunities\Index as OpportunityIndex;
 use App\Models\Account;
@@ -106,7 +105,7 @@ it('hides the other business unit from direct requests', function () {
         ->get(route('documents.download', $document))->assertNotFound();
 
     Livewire::actingAs($pfl)
-        ->test(LeadShow::class, ['lead' => $lead])
+        ->test(LeadForm::class, ['record' => $lead->id])
         ->assertNotFound();
 });
 
@@ -144,18 +143,22 @@ it('limits a sales executive and manager to assigned leads and opportunities', f
 
     $this->actingAs($other)->get(route('leads.show', $lead))->assertNotFound();
     $this->actingAs($manager)->get(route('leads.show', $lead))->assertNotFound();
-    $this->actingAs($manager)->get(route('leads.show', $managersLead))->assertOk();
-    $this->actingAs($admin)->get(route('leads.show', $lead))->assertOk();
+    $this->actingAs($manager)->get(route('leads.show', $managersLead))->assertRedirect(route('leads.edit', $managersLead));
+    $this->actingAs($admin)->get(route('leads.show', $lead))->assertRedirect(route('leads.edit', $lead));
+    $this->actingAs($admin)->get(route('leads.edit', $lead))->assertOk();
 
     $this->actingAs($manager)->get(route('opportunities.show', $opportunity))->assertNotFound();
-    $this->actingAs($manager)->get(route('opportunities.show', $managersOpportunity))->assertOk();
-    $this->actingAs($admin)->get(route('opportunities.show', $opportunity))->assertOk();
+    $this->actingAs($manager)->get(route('opportunities.show', $managersOpportunity))->assertRedirect(route('opportunities.edit', $managersOpportunity));
+    $this->actingAs($admin)->get(route('opportunities.show', $opportunity))->assertRedirect(route('opportunities.edit', $opportunity));
 });
 
 it('labels the assign field as assigned to on leads and opportunities', function () {
     $admin = crmUser(Roles::ADMIN, $this->pfl->id);
+    $lead = makeLead($this->pfl->id, $admin->id, ['first_name' => 'Link']);
 
-    Livewire::actingAs($admin)->test(LeadIndex::class)->assertSee('Assigned to');
+    Livewire::actingAs($admin)->test(LeadIndex::class)
+        ->assertSee('Assigned to')
+        ->assertSee(route('leads.edit', $lead), false);
     Livewire::actingAs($admin)->test(LeadForm::class)->assertSee('Assigned to');
     Livewire::actingAs($admin)->test(OpportunityIndex::class)->assertSee('Assigned to');
     Livewire::actingAs($admin)->test(OpportunityForm::class)->assertSee('Assigned to');
@@ -169,12 +172,14 @@ it('blocks finance from leads and keeps management read only across units', func
     $pflLead = makeLead($this->pfl->id, crmUser(Roles::SALES_EXECUTIVE, $this->pfl->id)->id);
 
     $this->actingAs($finance)->get(route('leads.index'))->assertForbidden();
-    $this->actingAs($director)->get(route('leads.show', $lead))->assertOk();
-    $this->actingAs($director)->get(route('leads.show', $pflLead))->assertOk();
+    $this->actingAs($director)->get(route('leads.show', $lead))->assertRedirect(route('leads.edit', $lead));
+    $this->actingAs($director)->get(route('leads.edit', $lead))->assertOk();
+    $this->actingAs($director)->get(route('leads.show', $pflLead))->assertRedirect(route('leads.edit', $pflLead));
 
     Livewire::actingAs($director)
         ->test(LeadForm::class, ['record' => $lead->id])
-        ->assertForbidden();
+        ->assertOk()
+        ->assertDontSee('Save lead');
 });
 
 it('detects duplicate leads inside a business unit only', function () {
