@@ -244,7 +244,9 @@ it('converts a qualified lead once and keeps the original', function () {
     $fresh = Lead::withoutGlobalScopes()->find($lead->id);
     expect($fresh)->not->toBeNull();
     expect($fresh->converted_at)->not->toBeNull();
+    expect($fresh->lead_stage_id)->toBe(LeadStage::query()->where('slug', 'converted')->value('id'));
     expect($fresh->stage?->slug)->toBe('converted');
+    expect($fresh->stage?->name)->toBe('Converted');
     expect($fresh->deleted_at ?? null)->toBeNull();
 
     Livewire::actingAs($exec)
@@ -415,6 +417,39 @@ it('disqualifies a lead from the header action', function () {
         ->assertSee('This lead is disqualified.');
 });
 
+it('includes converted in the stage dropdown and sends a qualified lead to convert', function () {
+    $admin = crmUser(Roles::ADMIN, $this->pfl->id);
+    $convertedId = LeadStage::query()->where('slug', 'converted')->value('id');
+    $lead = makeLead($this->pfl->id, $admin->id, [
+        'lead_stage_id' => LeadStage::query()->where('slug', 'qualified')->value('id'),
+    ]);
+
+    Livewire::actingAs($admin)
+        ->test(LeadForm::class, ['record' => $lead->id])
+        ->assertSee('Converted')
+        ->set('lead.lead_stage_id', $convertedId)
+        ->assertRedirect(route('leads.convert', $lead));
+
+    expect($lead->fresh()->converted_at)->toBeNull()
+        ->and($lead->fresh()->stage?->slug)->toBe('converted');
+});
+
+it('sets the lead stage to converted when converted is saved', function () {
+    $admin = crmUser(Roles::ADMIN, $this->pfl->id);
+    $convertedId = LeadStage::query()->where('slug', 'converted')->value('id');
+    $lead = makeLead($this->pfl->id, $admin->id);
+
+    Livewire::actingAs($admin)
+        ->test(LeadForm::class, ['record' => $lead->id])
+        ->set('lead.lead_stage_id', $convertedId)
+        ->call('save')
+        ->assertRedirect();
+
+    $fresh = $lead->fresh();
+    expect($fresh->lead_stage_id)->toBe($convertedId)
+        ->and($fresh->stage?->slug)->toBe('converted');
+});
+
 it('shows pipeline stage tabs with activity on the right and save at both ends', function () {
     $admin = crmUser(Roles::ADMIN, $this->pfl->id);
     $lead = makeLead($this->pfl->id, $admin->id);
@@ -434,7 +469,7 @@ it('shows pipeline stage tabs with activity on the right and save at both ends',
     }
 
     $page->call('setTab', 'new')->assertSee('Lead received through website, calls, referrals or marketing.');
-    $page->call('setTab', 'converted')->assertSee('Converted into Account, Contact and Opportunity.');
+    $page->call('setTab', 'converted')->assertSee('Creates the customer account first, then an opportunity linked to that account.');
     $page->assertSee('See all activity');
     $page->call('setTab', 'activity')->assertSee('All activity')->assertSee('Log activity')->assertDontSee('See all activity');
 });

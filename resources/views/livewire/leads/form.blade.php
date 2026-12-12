@@ -48,7 +48,13 @@
         <div class="mt-4 flex gap-2 overflow-x-auto text-sm">
             <button type="button" wire:click="setTab('activity')" class="rounded-full px-3 py-1 {{ $tab === 'activity' ? 'bg-slate-900 text-white' : 'bg-white text-slate-600' }}">Activity</button>
             @foreach ($pipeline as $slug => $step)
-                <button type="button" wire:click="setTab('{{ $slug }}')" class="rounded-full px-3 py-1 {{ $tab === $slug ? 'bg-slate-900 text-white' : ($currentStageTab === $slug ? 'bg-teal-100 text-teal-900' : 'bg-white text-slate-600') }}">{{ $step['label'] }}</button>
+                @php
+                    $convertedActive = $slug === 'converted' && $record->converted_at;
+                    $tabClass = $convertedActive
+                        ? 'bg-teal-700 text-white ring-2 ring-teal-200'
+                        : ($tab === $slug ? 'bg-slate-900 text-white' : ($currentStageTab === $slug ? 'bg-teal-100 text-teal-900' : 'bg-white text-slate-600'));
+                @endphp
+                <button type="button" wire:click="setTab('{{ $slug }}')" class="rounded-full px-3 py-1 {{ $tabClass }}">{{ $step['label'] }}</button>
             @endforeach
         </div>
     @endif

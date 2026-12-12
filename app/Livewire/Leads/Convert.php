@@ -51,9 +51,9 @@ class Convert extends Component
     public function convert(LeadConversionService $conversions)
     {
         $opportunity = $conversions->convert(auth()->user(), $this->lead, $this->form);
-        session()->flash('status', 'Lead converted. The original lead is still on file.');
+        session()->flash('status', 'Lead converted. Stage is Converted. The opportunity is linked to the customer account.');
 
-        return redirect()->route('opportunities.edit', $opportunity);
+        return redirect()->route('leads.edit', ['record' => $this->lead->id, 'tab' => 'converted']);
     }
 
     public function render(AccountService $accounts)

@@ -25,9 +25,8 @@ class LeadConversionService
         abort_unless($actor->can('view', $lead), 403);
         abort_unless($actor->can('opportunities.create'), 403);
 
-        $qualifiedId = LeadStage::query()->where('slug', 'qualified')->value('id');
-        if ((int) $lead->lead_stage_id !== (int) $qualifiedId) {
-            throw ValidationException::withMessages(['convert' => 'Only a qualified lead can be converted.']);
+        if ($lead->converted_at) {
+            throw ValidationException::withMessages(['convert' => 'This lead has already been converted.']);
         }
 
         return DB::transaction(function () use ($actor, $lead, $input) {
@@ -62,23 +61,7 @@ class LeadConversionService
                 'updated_by' => $actor->id,
             ]);
 
-            $convertedId = LeadStage::query()->where('slug', 'converted')->where('is_active', true)->value('id');
-            if (! $convertedId) {
-                throw ValidationException::withMessages(['convert' => 'The converted stage is not available.']);
-            }
-            $locked->fill([
-                'lead_stage_id' => $convertedId,
-                'converted_at' => now(),
-                'converted_by' => $actor->id,
-                'account_id' => $account->id,
-                'contact_id' => $contact->id,
-                'opportunity_id' => $opportunity->id,
-                'updated_by' => $actor->id,
-            ])->save();
-
-            if (! $locked->converted_at) {
-                throw ValidationException::withMessages(['convert' => 'This lead has already been converted.']);
-            }
+            $this->markLeadConverted($locked, $actor, $account, $contact, $opportunity);
 
             return $opportunity->refresh();
         });
@@ -167,5 +150,44 @@ class LeadConversionService
         }
 
         return $contact;
+    }
+
+    private function markLeadConverted(Lead $lead, User $actor, Account $account, Contact $contact, Opportunity $opportunity): void
+    {
+        $stage = LeadStage::query()->where('slug', 'converted')->first()
+            ?? LeadStage::query()->where('is_converted', true)->first();
+        if (! $stage) {
+            throw ValidationException::withMessages(['convert' => 'The converted stage is not available.']);
+        }
+        if (! $stage->is_active) {
+            $stage->update(['is_active' => true, 'is_converted' => true]);
+        }
+
+        $lead->lead_stage_id = $stage->id;
+        $lead->converted_at = now();
+        $lead->converted_by = $actor->id;
+        $lead->account_id = $account->id;
+        $lead->contact_id = $contact->id;
+        $lead->opportunity_id = $opportunity->id;
+        $lead->updated_by = $actor->id;
+        $lead->save();
+        $lead->refresh()->load('stage');
+
+        if ($lead->stage?->slug !== 'converted' && ! $lead->stage?->is_converted) {
+            Lead::withoutGlobalScopes()->whereKey($lead->id)->update([
+                'lead_stage_id' => $stage->id,
+                'converted_at' => $lead->converted_at,
+                'converted_by' => $actor->id,
+                'account_id' => $account->id,
+                'contact_id' => $contact->id,
+                'opportunity_id' => $opportunity->id,
+                'updated_by' => $actor->id,
+            ]);
+            $lead->refresh();
+        }
+
+        if (! $lead->converted_at || ((int) $lead->lead_stage_id !== (int) $stage->id)) {
+            throw ValidationException::withMessages(['convert' => 'The lead could not be moved to the Converted stage.']);
+        }
     }
 }

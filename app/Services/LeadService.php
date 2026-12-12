@@ -45,21 +45,19 @@ class LeadService
                 ]);
             }
 
-            $convertedStage = LeadStage::query()->where('slug', 'converted')->where('is_active', true)->first();
+            $convertedStage = LeadStage::query()->where('slug', 'converted')->first()
+                ?? LeadStage::query()->where('is_converted', true)->first();
+            $stage = LeadStage::query()->whereKey($data['lead_stage_id'] ?? null)->first();
             if ($lead?->converted_at) {
                 if (! $convertedStage) {
                     throw ValidationException::withMessages(['lead.lead_stage_id' => 'The converted stage is not available.']);
                 }
                 $stage = $convertedStage;
-            } else {
-                $stage = LeadStage::query()->whereKey($data['lead_stage_id'] ?? null)->first();
-                if (! $stage || ! $stage->is_active) {
+            } elseif (! $stage || ! $stage->is_active) {
+                if ($stage && ($stage->slug === 'converted' || $stage->is_converted) && $convertedStage) {
+                    $stage = $convertedStage;
+                } else {
                     throw ValidationException::withMessages(['lead.lead_stage_id' => 'Choose an active lead stage.']);
-                }
-                if ($stage->is_converted) {
-                    throw ValidationException::withMessages([
-                        'lead.lead_stage_id' => 'Use lead conversion to mark a lead as converted.',
-                    ]);
                 }
             }
 

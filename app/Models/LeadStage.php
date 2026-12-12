@@ -36,7 +36,7 @@ class LeadStage extends Model
             ],
             'converted' => [
                 'label' => 'Converted',
-                'description' => 'Converted into Account, Contact and Opportunity.',
+                'description' => 'Creates the customer account first, then an opportunity linked to that account.',
             ],
         ];
     }

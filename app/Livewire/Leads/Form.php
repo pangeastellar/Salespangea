@@ -105,22 +105,30 @@ class Form extends Component
 
         $this->tab = $tab;
 
-        if ($tab === 'activity' || $tab === 'converted' || ! $this->canEdit || ! $this->leadId) {
+        if ($tab === 'activity' || ! $this->leadId) {
             return;
         }
 
-        $stage = LeadStage::query()->where('slug', $tab)->where('is_active', true)->where('is_converted', false)->first();
+        if (! $this->canEdit) {
+            return;
+        }
+
+        $stage = LeadStage::query()->where('slug', $tab)->where('is_active', true)->first()
+            ?? ($tab === 'converted' ? LeadStage::query()->where(fn ($query) => $query->where('slug', 'converted')->orWhere('is_converted', true))->first() : null);
         if (! $stage) {
             return;
         }
 
         $lead = Lead::query()->findOrFail($this->leadId);
-        if ($lead->converted_at || (int) $lead->lead_stage_id === (int) $stage->id) {
+        if ($lead->converted_at && $stage->slug !== 'converted' && ! $stage->is_converted) {
             return;
         }
 
         $this->lead['lead_stage_id'] = $stage->id;
-        $leads->persist(auth()->user(), $this->lead, $lead, true);
+        $this->tab = $tab;
+        if ((int) $lead->lead_stage_id !== (int) $stage->id) {
+            $leads->persist(auth()->user(), $this->lead, $lead, true);
+        }
     }
 
     public function save(LeadService $leads, CustomFieldService $fields)
@@ -141,6 +149,10 @@ class Form extends Component
         $record = $this->leadId ? Lead::query()->findOrFail($this->leadId) : null;
         $saved = $leads->persist(auth()->user(), $this->lead, $record, $this->confirmDuplicate);
         $fields->sync($saved, 'lead', $this->custom);
+        $saved->load('stage');
+        if ($saved->stage && ($saved->stage->slug === 'converted' || $saved->stage->is_converted) && ! $saved->converted_at && auth()->user()->can('opportunities.create')) {
+            return redirect()->route('leads.convert', $saved);
+        }
         session()->flash('status', 'Lead saved.');
 
         return redirect()->route('leads.edit', $saved);
@@ -232,11 +244,7 @@ class Form extends Component
             'pipeline' => LeadStage::pipeline(),
             'currentStageTab' => LeadStage::tabForSlug($record?->stage?->slug),
             'stages' => LeadStage::query()
-                ->where(function ($query) use ($record) {
-                    $query->where(function ($query) {
-                        $query->where('is_active', true)->where('is_converted', false);
-                    })->when($record?->lead_stage_id, fn ($query) => $query->orWhereKey($record->lead_stage_id));
-                })
+                ->where('is_active', true)
                 ->orderBy('sort_order')
                 ->get(),
             'lockedStage' => (bool) $record?->converted_at,
@@ -251,6 +259,34 @@ class Form extends Component
                 ? User::query()->where('business_unit_id', $record->business_unit_id)->where('is_active', true)->orderBy('name')->get()
                 : collect(),
         ])->layout('components.layouts.app');
+    }
+
+    public function updatedLeadLeadStageId(mixed $value, LeadService $leads): void
+    {
+        if (! $this->leadId || ! $this->canEdit) {
+            return;
+        }
+
+        $stage = LeadStage::query()->whereKey($value)->first();
+        if (! $stage) {
+            return;
+        }
+
+        $lead = Lead::query()->findOrFail($this->leadId);
+        if ($lead->converted_at) {
+            $this->lead['lead_stage_id'] = $lead->lead_stage_id;
+            $this->tab = 'converted';
+
+            return;
+        }
+
+        $this->lead['lead_stage_id'] = $stage->id;
+        $leads->persist(auth()->user(), $this->lead, $lead, true);
+        $this->tab = LeadStage::tabForSlug($stage->slug);
+
+        if (($stage->slug === 'converted' || $stage->is_converted) && auth()->user()->can('opportunities.create')) {
+            $this->redirectRoute('leads.convert', $this->leadId);
+        }
     }
 
     private function blankActivity(): array
