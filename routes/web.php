@@ -64,21 +64,21 @@ Route::middleware(['auth', 'active'])->group(function () {
         return redirect()->route('accounts.edit', $account);
     })->middleware('can:accounts.view')->name('accounts.show');
 
-    Route::get('/agents', AgentIndex::class)->middleware('can:agents.view')->name('agents.index');
-    Route::get('/agents/create', AgentForm::class)->middleware('can:agents.create')->name('agents.create');
-    Route::get('/agents/{record}/edit', AgentForm::class)->middleware('can:agents.view')->name('agents.edit');
+    Route::get('/agents', AgentIndex::class)->middleware('can:viewAny,App\Models\Agent')->name('agents.index');
+    Route::get('/agents/create', AgentForm::class)->middleware('can:create,App\Models\Agent')->name('agents.create');
+    Route::get('/agents/{record}/edit', AgentForm::class)->middleware('can:viewAny,App\Models\Agent')->name('agents.edit');
     Route::get('/agents/{agent}', function (Agent $agent) {
         return redirect()->route('agents.edit', $agent);
-    })->middleware('can:agents.view')->name('agents.show');
+    })->middleware('can:view,agent')->name('agents.show');
 
-    Route::get('/properties', PropertyIndex::class)->middleware('can:properties.view')->name('properties.index');
-    Route::get('/properties/import', PropertyImport::class)->middleware('can:properties.create')->name('properties.import');
-    Route::get('/properties/import/sample/{format}', PropertyImportSampleController::class)->middleware('can:properties.create')->name('properties.import.sample');
-    Route::get('/properties/create', PropertyForm::class)->middleware('can:properties.create')->name('properties.create');
-    Route::get('/properties/{record}/edit', PropertyForm::class)->middleware('can:properties.view')->name('properties.edit');
+    Route::get('/properties', PropertyIndex::class)->middleware('can:viewAny,App\Models\Property')->name('properties.index');
+    Route::get('/properties/import', PropertyImport::class)->middleware('can:create,App\Models\Property')->name('properties.import');
+    Route::get('/properties/import/sample/{format}', PropertyImportSampleController::class)->middleware('can:create,App\Models\Property')->name('properties.import.sample');
+    Route::get('/properties/create', PropertyForm::class)->middleware('can:create,App\Models\Property')->name('properties.create');
+    Route::get('/properties/{record}/edit', PropertyForm::class)->middleware('can:viewAny,App\Models\Property')->name('properties.edit');
     Route::get('/properties/{property}', function (Property $property) {
         return redirect()->route('properties.edit', $property);
-    })->middleware('can:properties.view')->name('properties.show');
+    })->middleware('can:view,property')->name('properties.show');
 
     Route::get('/opportunities', OpportunityIndex::class)->middleware('can:opportunities.view')->name('opportunities.index');
     Route::get('/opportunities/create', OpportunityForm::class)->middleware('can:opportunities.create')->name('opportunities.create');

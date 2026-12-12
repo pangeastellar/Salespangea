@@ -4,7 +4,7 @@
             <h1 class="text-2xl font-semibold">Properties</h1>
             <p class="text-sm text-slate-500">Rental properties linked to channel partners.</p>
         </div>
-        @can('properties.create')
+        @can('create', \App\Models\Property::class)
             <div class="flex flex-wrap gap-2">
                 <a href="{{ route('properties.import') }}" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold">Import</a>
                 <a href="{{ route('properties.create') }}" class="rounded-lg bg-teal-700 px-4 py-2 text-sm font-semibold text-white">New property</a>

@@ -51,7 +51,7 @@ class Index extends Component
 
     public function render(IndiaLocationService $locations)
     {
-        abort_unless(auth()->user()->can('agents.view'), 403);
+        abort_unless(auth()->user()->can('viewAny', Agent::class), 403);
 
         $states = $locations->states();
         $savedStates = Agent::query()->whereNotNull('state')->distinct()->orderBy('state')->pluck('state');
@@ -96,10 +96,15 @@ class Index extends Component
             'states' => $stateOptions,
             'cities' => $cityOptions,
             'owners' => User::query()->where('is_active', true)
-                ->when(! auth()->user()->canAccessAllUnits(), fn ($query) => $query->where('business_unit_id', auth()->user()->business_unit_id))
+                ->when(
+                    ! auth()->user()->canSeeAllAgentsAndProperties() && ! auth()->user()->canAccessAllUnits(),
+                    fn ($query) => $query->where('business_unit_id', auth()->user()->business_unit_id)
+                )
                 ->orderBy('name')
                 ->get(),
-            'units' => auth()->user()->canAccessAllUnits() ? BusinessUnit::query()->orderBy('name')->get() : collect(),
+            'units' => auth()->user()->canSeeAllAgentsAndProperties() || auth()->user()->canAccessAllUnits()
+                ? BusinessUnit::query()->orderBy('name')->get()
+                : collect(),
         ])->layout('components.layouts.app', ['title' => 'Agents']);
     }
 }

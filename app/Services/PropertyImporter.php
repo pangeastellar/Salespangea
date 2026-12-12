@@ -95,7 +95,7 @@ class PropertyImporter
      */
     public function import(User $actor, string $path, string $extension): array
     {
-        if (! $actor->can('properties.create')) {
+        if (! $actor->can('create', Property::class)) {
             throw new RuntimeException('You cannot import properties.');
         }
 

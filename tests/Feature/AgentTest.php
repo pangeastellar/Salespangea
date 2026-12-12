@@ -81,14 +81,50 @@ it('saves a custom city when Other is chosen', function () {
         ->and($agent->reference)->toStartWith('AG-PFL-');
 });
 
-it('hides a partner from another business unit', function () {
-    $pfl = agentUser(Roles::SALES_MANAGER, $this->pfl->id);
-    $pangea = agentUser(Roles::SALES_MANAGER, $this->pangea->id);
-    $partner = makeAgent($this->pangea->id, $pangea->id, ['first_name' => 'Hidden', 'last_name' => 'Partner']);
+it('blocks pfl executives and sales managers from agent lists', function () {
+    $pflExec = agentUser(Roles::SALES_EXECUTIVE, $this->pfl->id);
+    $manager = agentUser(Roles::SALES_MANAGER, $this->pangea->id);
+    $partner = makeAgent($this->pangea->id, $manager->id, ['first_name' => 'Hidden', 'last_name' => 'Partner']);
 
-    $this->actingAs($pfl)->get(route('agents.show', $partner))->assertNotFound();
-    $this->actingAs($pfl)->get(route('agents.index'))->assertDontSee('Hidden Partner');
-    $this->actingAs($pangea)->get(route('agents.show', $partner))->assertRedirect(route('agents.edit', $partner));
+    $this->actingAs($pflExec)->get(route('agents.index'))->assertForbidden();
+    $this->actingAs($pflExec)->get(route('agents.create'))->assertForbidden();
+    $this->actingAs($manager)->get(route('agents.index'))->assertForbidden();
+    $this->actingAs($manager)->get(route('agents.show', $partner))->assertForbidden();
+});
+
+it('lets pangea executives see all pangea agents but not pfl agents', function () {
+    $owner = agentUser(Roles::ADMIN, $this->pangea->id);
+    $exec = agentUser(Roles::SALES_EXECUTIVE, $this->pangea->id);
+    $pflAdmin = agentUser(Roles::ADMIN, $this->pfl->id);
+    makeAgent($this->pangea->id, $owner->id, ['first_name' => 'Teammate', 'last_name' => 'Partner']);
+    $pflAgent = makeAgent($this->pfl->id, $pflAdmin->id, ['first_name' => 'Pfl', 'last_name' => 'Only']);
+
+    $this->actingAs($exec)->get(route('agents.index'))
+        ->assertOk()
+        ->assertSee('Teammate Partner')
+        ->assertDontSee('Pfl Only');
+    $this->actingAs($exec)->get(route('agents.show', $pflAgent))->assertNotFound();
+});
+
+it('lets pfl admins and super admins see agents from both units', function () {
+    $pflAdmin = agentUser(Roles::ADMIN, $this->pfl->id);
+    $pangeaAdmin = agentUser(Roles::ADMIN, $this->pangea->id);
+    $super = agentUser(Roles::SUPER_ADMIN);
+    makeAgent($this->pfl->id, $pflAdmin->id, ['first_name' => 'Pfl', 'last_name' => 'Agent']);
+    makeAgent($this->pangea->id, $pangeaAdmin->id, ['first_name' => 'Pangea', 'last_name' => 'Agent']);
+
+    $this->actingAs($pflAdmin)->get(route('agents.index'))
+        ->assertOk()
+        ->assertSee('Pfl Agent')
+        ->assertSee('Pangea Agent');
+    $this->actingAs($super)->get(route('agents.index'))
+        ->assertOk()
+        ->assertSee('Pfl Agent')
+        ->assertSee('Pangea Agent');
+    $this->actingAs($pangeaAdmin)->get(route('agents.index'))
+        ->assertOk()
+        ->assertSee('Pangea Agent')
+        ->assertDontSee('Pfl Agent');
 });
 
 it('filters the list by state, city, and work location', function () {

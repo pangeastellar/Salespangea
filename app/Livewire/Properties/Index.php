@@ -41,7 +41,7 @@ class Index extends Component
 
     public function render()
     {
-        abort_unless(auth()->user()->can('properties.view'), 403);
+        abort_unless(auth()->user()->can('viewAny', Property::class), 403);
 
         $properties = Property::query()
             ->with(['agent', 'businessUnit', 'latestDiscussion'])
@@ -65,7 +65,9 @@ class Index extends Component
             'types' => Property::TYPES,
             'floors' => Property::floors(),
             'agents' => Agent::query()->orderBy('first_name')->orderBy('last_name')->get(),
-            'units' => auth()->user()->canAccessAllUnits() ? BusinessUnit::query()->orderBy('name')->get() : collect(),
+            'units' => auth()->user()->canSeeAllAgentsAndProperties() || auth()->user()->canAccessAllUnits()
+                ? BusinessUnit::query()->orderBy('name')->get()
+                : collect(),
         ])->layout('components.layouts.app', ['title' => 'Properties']);
     }
 }

@@ -4,10 +4,12 @@ namespace App\Scopes;
 
 use App\Models\Account;
 use App\Models\Activity;
+use App\Models\Agent;
 use App\Models\Contact;
 use App\Models\Document;
 use App\Models\Lead;
 use App\Models\Opportunity;
+use App\Models\Property;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -29,11 +31,16 @@ class CrmVisibilityScope implements Scope
             return;
         }
 
-        if (! $user->canAccessAllUnits()) {
+        $catalog = $model instanceof Agent || $model instanceof Property;
+        if ($catalog) {
+            if (! $user->canSeeAllAgentsAndProperties() && ! $user->canAccessAllUnits()) {
+                $builder->where($model->getTable().'.business_unit_id', $user->business_unit_id);
+            }
+        } elseif (! $user->canAccessAllUnits()) {
             $builder->where($model->getTable().'.business_unit_id', $user->business_unit_id);
         }
 
-        if ($user->seesOnlyOwnedRecords()) {
+        if ($user->seesOnlyOwnedRecords() && ! $catalog) {
             $this->limitOwned($builder, $model, $user);
         } elseif ($user->seesOnlyOwnLeadsAndOpportunities() && ($model instanceof Lead || $model instanceof Opportunity)) {
             $builder->where($model->getTable().'.owner_id', $user->id);

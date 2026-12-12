@@ -40,7 +40,7 @@ class Form extends Component
                 $this->agent['city'] = IndiaLocationService::OTHER;
             }
         } else {
-            abort_unless($actor->can('agents.create'), 403);
+            abort_unless($actor->can('create', Agent::class), 403);
             $this->canEdit = true;
             $this->agent = [
                 'first_name' => '', 'last_name' => '', 'email' => '', 'phone' => '',
@@ -65,7 +65,7 @@ class Form extends Component
     {
         $actor = auth()->user();
         $record = $this->agentId ? Agent::query()->findOrFail($this->agentId) : null;
-        abort_unless($record ? $actor->can('update', $record) : $actor->can('agents.create'), 403);
+        abort_unless($record ? $actor->can('update', $record) : $actor->can('create', Agent::class), 403);
 
         $states = $locations->states();
         if ($states === []) {
@@ -172,7 +172,9 @@ class Form extends Component
             'cities' => $cities,
             'statesUnavailable' => $states === [],
             'citiesUnavailable' => $state !== '' && $cities === [],
-            'units' => auth()->user()->canAccessAllUnits() ? BusinessUnit::query()->orderBy('name')->get() : collect(),
+            'units' => auth()->user()->canSeeAllAgentsAndProperties() || auth()->user()->canAccessAllUnits()
+                ? BusinessUnit::query()->orderBy('name')->get()
+                : collect(),
             'owners' => User::query()->where('is_active', true)->when($unitId, fn ($query) => $query->where('business_unit_id', $unitId))->orderBy('name')->get(),
         ])->layout('components.layouts.app', ['title' => $this->agentId ? 'Edit agent' : 'New agent']);
     }

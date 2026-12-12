@@ -54,6 +54,26 @@ class User extends Authenticatable
             ]);
     }
 
+    public function canBrowseAgentsAndProperties(): bool
+    {
+        if ($this->hasRole(Roles::SUPER_ADMIN) || $this->hasRole(Roles::ADMIN)) {
+            return true;
+        }
+
+        return $this->hasRole(Roles::SALES_EXECUTIVE)
+            && strtoupper((string) $this->businessUnit?->code) === 'PANGEA';
+    }
+
+    public function canSeeAllAgentsAndProperties(): bool
+    {
+        if ($this->hasRole(Roles::SUPER_ADMIN)) {
+            return true;
+        }
+
+        return $this->hasRole(Roles::ADMIN)
+            && strtoupper((string) $this->businessUnit?->code) === 'PFL';
+    }
+
     public function seesOnlyOwnLeadsAndOpportunities(): bool
     {
         return $this->hasAnyRole([Roles::SALES_EXECUTIVE, Roles::SALES_MANAGER])

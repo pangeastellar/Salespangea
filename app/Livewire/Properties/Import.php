@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Properties;
 
+use App\Models\Property;
 use App\Services\PropertyImporter;
 use Livewire\Component;
 use Livewire\WithFileUploads;
@@ -18,12 +19,12 @@ class Import extends Component
 
     public function mount(): void
     {
-        abort_unless(auth()->user()->can('properties.create'), 403);
+        abort_unless(auth()->user()->can('create', Property::class), 403);
     }
 
     public function save(PropertyImporter $importer)
     {
-        abort_unless(auth()->user()->can('properties.create'), 403);
+        abort_unless(auth()->user()->can('create', Property::class), 403);
 
         $this->validate([
             'file' => 'required|file|max:10240',

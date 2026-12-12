@@ -68,12 +68,19 @@
                     ];
                 @endphp
                 @foreach ($links as [$route, $label, $permission, $icon])
-                    @can($permission)
+                    @php
+                        $navAllowed = match ($permission) {
+                            'agents.view' => auth()->user()->can('viewAny', \App\Models\Agent::class),
+                            'properties.view' => auth()->user()->can('viewAny', \App\Models\Property::class),
+                            default => auth()->user()->can($permission),
+                        };
+                    @endphp
+                    @if ($navAllowed)
                         <a href="{{ route($route) }}" title="{{ $label }}" class="nav-link flex items-center gap-3 rounded-lg px-3 py-2 {{ request()->routeIs($route) || request()->routeIs(str_replace('.index', '.*', $route)) ? 'bg-teal-700 text-white' : 'text-slate-200 hover:bg-slate-800' }}">
                             <x-nav-icon :name="$icon" />
                             <span class="nav-label truncate">{{ $label }}</span>
                         </a>
-                    @endcan
+                    @endif
                 @endforeach
             </nav>
         </aside>

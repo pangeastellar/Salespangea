@@ -56,7 +56,7 @@
         <div class="mt-4 rounded-2xl bg-white p-5 shadow-sm">
             <div class="flex items-center justify-between gap-3">
                 <h2 class="font-semibold">Properties</h2>
-                @can('properties.create')
+                @can('create', \App\Models\Property::class)
                     <a href="{{ route('properties.create', ['agent' => $record->id]) }}" class="rounded-lg bg-teal-700 px-3 py-2 text-sm font-semibold text-white">Add property</a>
                 @endcan
             </div>

@@ -41,7 +41,7 @@ class Form extends Component
             $this->canEdit = $actor->can('update', $record);
             $this->property = $this->formState($record);
         } else {
-            abort_unless($actor->can('properties.create'), 403);
+            abort_unless($actor->can('create', Property::class), 403);
             $this->canEdit = true;
             $agentId = request()->integer('agent') ?: '';
             $this->property = [
@@ -70,7 +70,7 @@ class Form extends Component
     {
         $actor = auth()->user();
         $record = $this->propertyId ? Property::query()->findOrFail($this->propertyId) : null;
-        abort_unless($record ? $actor->can('update', $record) : $actor->can('properties.create'), 403);
+        abort_unless($record ? $actor->can('update', $record) : $actor->can('create', Property::class), 403);
         $this->blankOptionalFields();
 
         $this->validate([

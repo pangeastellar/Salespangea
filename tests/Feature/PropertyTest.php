@@ -4,7 +4,6 @@ use App\Livewire\Properties\Form as PropertyForm;
 use App\Livewire\Properties\Index as PropertyIndex;
 use App\Models\Agent;
 use App\Models\BusinessUnit;
-use App\Models\Document;
 use App\Models\Property;
 use App\Models\User;
 use App\Support\Roles;
@@ -76,13 +75,13 @@ it('saves a property with a picture and shows the latest discussion', function (
         ->assertSee('Owner will call Friday');
 });
 
-it('hides a property from another business unit', function () {
-    $pfl = propertyUser(Roles::SALES_MANAGER, $this->pfl->id);
-    $pangea = propertyUser(Roles::SALES_MANAGER, $this->pangea->id);
-    $agent = propertyAgent($this->pangea->id, $pangea->id);
+it('blocks pfl executives and sales managers from property lists', function () {
+    $pflExec = propertyUser(Roles::SALES_EXECUTIVE, $this->pfl->id);
+    $manager = propertyUser(Roles::SALES_MANAGER, $this->pangea->id);
+    $agent = propertyAgent($this->pangea->id, $manager->id);
     $property = Property::query()->create([
         'business_unit_id' => $this->pangea->id,
-        'owner_id' => $pangea->id,
+        'owner_id' => $manager->id,
         'agent_id' => $agent->id,
         'name' => 'Hidden Shop',
         'location' => 'CG Road',
@@ -93,10 +92,93 @@ it('hides a property from another business unit', function () {
         'status' => 'available',
     ]);
 
-    $this->actingAs($pfl)->get(route('properties.show', $property))->assertNotFound();
-    $this->actingAs($pfl)->get(route('properties.index'))->assertDontSee('Hidden Shop');
-    $this->actingAs($pangea)->get(route('properties.show', $property))->assertRedirect(route('properties.edit', $property));
-    expect(Document::query()->count())->toBe(0);
+    $this->actingAs($pflExec)->get(route('properties.index'))->assertForbidden();
+    $this->actingAs($pflExec)->get(route('properties.create'))->assertForbidden();
+    $this->actingAs($manager)->get(route('properties.index'))->assertForbidden();
+    $this->actingAs($manager)->get(route('properties.show', $property))->assertForbidden();
+});
+
+it('lets pangea executives see all pangea properties but not pfl properties', function () {
+    $owner = propertyUser(Roles::ADMIN, $this->pangea->id);
+    $exec = propertyUser(Roles::SALES_EXECUTIVE, $this->pangea->id);
+    $pflAdmin = propertyUser(Roles::ADMIN, $this->pfl->id);
+    $pangeaAgent = propertyAgent($this->pangea->id, $owner->id);
+    $pflAgent = propertyAgent($this->pfl->id, $pflAdmin->id);
+    Property::query()->create([
+        'business_unit_id' => $this->pangea->id,
+        'owner_id' => $owner->id,
+        'agent_id' => $pangeaAgent->id,
+        'name' => 'Pangea Shop',
+        'location' => 'CG Road',
+        'type' => 'commercial',
+        'floor' => 'Ground',
+        'area_sqft' => 500,
+        'rent_asking' => 40000,
+        'status' => 'available',
+    ]);
+    $pflProperty = Property::query()->create([
+        'business_unit_id' => $this->pfl->id,
+        'owner_id' => $pflAdmin->id,
+        'agent_id' => $pflAgent->id,
+        'name' => 'Pfl Shop',
+        'location' => 'SG Highway',
+        'type' => 'commercial',
+        'floor' => 'Ground',
+        'area_sqft' => 600,
+        'rent_asking' => 50000,
+        'status' => 'available',
+    ]);
+
+    $this->actingAs($exec)->get(route('properties.index'))
+        ->assertOk()
+        ->assertSee('Pangea Shop')
+        ->assertDontSee('Pfl Shop');
+    $this->actingAs($exec)->get(route('properties.show', $pflProperty))->assertNotFound();
+});
+
+it('lets pfl admins and super admins see properties from both units', function () {
+    $pflAdmin = propertyUser(Roles::ADMIN, $this->pfl->id);
+    $pangeaAdmin = propertyUser(Roles::ADMIN, $this->pangea->id);
+    $super = propertyUser(Roles::SUPER_ADMIN);
+    $pflAgent = propertyAgent($this->pfl->id, $pflAdmin->id);
+    $pangeaAgent = propertyAgent($this->pangea->id, $pangeaAdmin->id);
+    Property::query()->create([
+        'business_unit_id' => $this->pfl->id,
+        'owner_id' => $pflAdmin->id,
+        'agent_id' => $pflAgent->id,
+        'name' => 'Pfl Shop',
+        'location' => 'CG Road',
+        'type' => 'commercial',
+        'floor' => 'Ground',
+        'area_sqft' => 500,
+        'rent_asking' => 40000,
+        'status' => 'available',
+    ]);
+    Property::query()->create([
+        'business_unit_id' => $this->pangea->id,
+        'owner_id' => $pangeaAdmin->id,
+        'agent_id' => $pangeaAgent->id,
+        'name' => 'Pangea Shop',
+        'location' => 'SG Highway',
+        'type' => 'commercial',
+        'floor' => 'Ground',
+        'area_sqft' => 600,
+        'rent_asking' => 50000,
+        'status' => 'available',
+    ]);
+
+    $this->actingAs($pflAdmin)->get(route('properties.index'))
+        ->assertOk()
+        ->assertSee('Pfl Shop')
+        ->assertSee('Pangea Shop');
+    $this->actingAs($super)->get(route('properties.index'))
+        ->assertOk()
+        ->assertSee('Pfl Shop')
+        ->assertSee('Pangea Shop');
+    $this->actingAs($pangeaAdmin)->get(route('properties.index'))
+        ->assertOk()
+        ->assertSee('Pangea Shop')
+        ->assertDontSee('Pfl Shop');
 });
 
 it('lets only a super admin delete a property from the list and the edit form', function () {

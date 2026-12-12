@@ -4,7 +4,7 @@
             <h1 class="text-2xl font-semibold">Agents</h1>
             <p class="text-sm text-slate-500">Channel partners for the business units you can see.</p>
         </div>
-        @can('agents.create')
+        @can('create', \App\Models\Agent::class)
             <a href="{{ route('agents.create') }}" class="rounded-lg bg-teal-700 px-4 py-2 text-sm font-semibold text-white">New agent</a>
         @endcan
     </div>

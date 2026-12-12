@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Property;
 use App\Services\PropertyImporter;
 use App\Support\SimpleSpreadsheet;
 use Symfony\Component\HttpFoundation\Response;
@@ -10,7 +11,7 @@ class PropertyImportSampleController extends Controller
 {
     public function __invoke(string $format): Response
     {
-        abort_unless(auth()->user()?->can('properties.create'), 403);
+        abort_unless(auth()->user()?->can('create', Property::class), 403);
         abort_unless(in_array($format, ['csv', 'xlsx'], true), 404);
 
         $rows = PropertyImporter::sampleRows();
