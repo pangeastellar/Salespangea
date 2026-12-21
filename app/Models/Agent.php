@@ -10,13 +10,18 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable([
-    'reference', 'business_unit_id', 'owner_id', 'first_name', 'last_name', 'email', 'phone',
+    'reference', 'business_unit_id', 'owner_id', 'type', 'first_name', 'last_name', 'email', 'phone',
     'office_address', 'state', 'city', 'city_is_other', 'country', 'description', 'work_location',
     'linkedin_url', 'instagram_url', 'facebook_url', 'twitter_url', 'created_by',
 ])]
 class Agent extends Model
 {
     use InteractsWithCrm;
+
+    public const TYPES = [
+        'owner' => 'Owner',
+        'agent' => 'Agent',
+    ];
 
     public function referenceType(): string
     {
@@ -33,6 +38,11 @@ class Agent extends Model
     protected function fullName(): Attribute
     {
         return Attribute::get(fn (): string => trim($this->first_name.' '.$this->last_name));
+    }
+
+    protected function typeLabel(): Attribute
+    {
+        return Attribute::get(fn (): string => self::TYPES[$this->type] ?? '');
     }
 
     public function businessUnit(): BelongsTo

@@ -1,11 +1,11 @@
 <div>
     <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
-            <h1 class="text-2xl font-semibold">Agents</h1>
+            <h1 class="text-2xl font-semibold">Agent/Owner</h1>
             <p class="text-sm text-slate-500">Channel partners for the business units you can see.</p>
         </div>
         @can('create', \App\Models\Agent::class)
-            <a href="{{ route('agents.create') }}" class="rounded-lg bg-teal-700 px-4 py-2 text-sm font-semibold text-white">New agent</a>
+            <a href="{{ route('agents.create') }}" class="rounded-lg bg-teal-700 px-4 py-2 text-sm font-semibold text-white">New agent/owner</a>
         @endcan
     </div>
     <div class="mt-4 grid gap-3 rounded-2xl bg-white p-4 shadow-sm md:grid-cols-4">
@@ -43,7 +43,8 @@
             <thead class="bg-slate-50 text-left text-slate-500">
                 <tr>
                     <th class="px-3 py-3">#</th>
-                    <th class="px-3 py-3">Agent</th>
+                    <th class="px-3 py-3">Name</th>
+                    <th>Type</th>
                     <th>Phone</th>
                     <th>Email</th>
                     <th>City</th>
@@ -61,6 +62,7 @@
                             <a class="font-medium text-teal-800" href="{{ route('agents.edit', $agent) }}">{{ $agent->full_name }}</a>
                             <div class="text-xs text-slate-500">{{ $agent->reference }}</div>
                         </td>
+                        <td>{{ $agent->type_label }}</td>
                         <td>{{ $agent->phone }}</td>
                         <td>{{ $agent->email }}</td>
                         <td>{{ $agent->city }}</td>
@@ -70,7 +72,7 @@
                         <td class="px-3 py-3"><x-delete-entry :id="$agent->id" /></td>
                     </tr>
                 @empty
-                    <tr><td colspan="9" class="px-3 py-8 text-center text-slate-500">No agents yet.</td></tr>
+                    <tr><td colspan="10" class="px-3 py-8 text-center text-slate-500">No agents or owners yet.</td></tr>
                 @endforelse
             </tbody>
         </table>

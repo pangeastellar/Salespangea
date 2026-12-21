@@ -63,6 +63,7 @@ it('saves a custom city when Other is chosen', function () {
         ->assertSet('agent.city', '')
         ->set('agent.city', 'Other')
         ->assertSee('City name')
+        ->set('agent.type', 'agent')
         ->set('agent.first_name', 'Asha')
         ->set('agent.last_name', 'Patel')
         ->set('agent.phone', '9876543210')
@@ -76,9 +77,39 @@ it('saves a custom city when Other is chosen', function () {
     $agent = Agent::query()->first();
 
     expect($agent)->not->toBeNull()
+        ->and($agent->type)->toBe('agent')
         ->and($agent->city)->toBe('GIFT City')
         ->and($agent->city_is_other)->toBeTrue()
         ->and($agent->reference)->toStartWith('AG-PFL-');
+});
+
+it('requires a type and can save an owner', function () {
+    $admin = agentUser(Roles::ADMIN, $this->pfl->id);
+
+    Livewire::actingAs($admin)
+        ->test(AgentForm::class)
+        ->assertSee('Type')
+        ->set('agent.first_name', 'Asha')
+        ->set('agent.last_name', 'Patel')
+        ->set('agent.phone', '9876543210')
+        ->set('agent.state', 'Gujarat')
+        ->set('agent.city', 'Ahmedabad')
+        ->call('save')
+        ->assertHasErrors(['agent.type']);
+
+    Livewire::actingAs($admin)
+        ->test(AgentForm::class)
+        ->set('agent.type', 'owner')
+        ->set('agent.first_name', 'Ravi')
+        ->set('agent.last_name', 'Shah')
+        ->set('agent.phone', '9876543211')
+        ->set('agent.state', 'Gujarat')
+        ->set('agent.city', 'Ahmedabad')
+        ->call('save')
+        ->assertHasNoErrors()
+        ->assertRedirect();
+
+    expect(Agent::query()->where('first_name', 'Ravi')->value('type'))->toBe('owner');
 });
 
 it('blocks pfl executives and sales managers from agent lists', function () {

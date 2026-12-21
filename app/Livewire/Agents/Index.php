@@ -45,7 +45,7 @@ class Index extends Component
         $this->authorize('delete', $agent);
         $agent->properties()->get()->each->delete();
         if ($this->deleteModel($agent)) {
-            session()->flash('status', 'Agent removed.');
+            session()->flash('status', 'Agent/Owner removed.');
         }
     }
 
@@ -105,6 +105,6 @@ class Index extends Component
             'units' => auth()->user()->canSeeAllAgentsAndProperties() || auth()->user()->canAccessAllUnits()
                 ? BusinessUnit::query()->orderBy('name')->get()
                 : collect(),
-        ])->layout('components.layouts.app', ['title' => 'Agents']);
+        ])->layout('components.layouts.app', ['title' => 'Agent/Owner']);
     }
 }

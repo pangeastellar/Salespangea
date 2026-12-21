@@ -30,7 +30,7 @@ class Form extends Component
             abort_unless($actor->can('view', $record), 403);
             $this->canEdit = $actor->can('update', $record);
             $this->agent = $record->only([
-                'first_name', 'last_name', 'email', 'phone', 'office_address', 'state', 'city',
+                'type', 'first_name', 'last_name', 'email', 'phone', 'office_address', 'state', 'city',
                 'description', 'work_location', 'linkedin_url', 'instagram_url', 'facebook_url',
                 'twitter_url', 'business_unit_id', 'owner_id',
             ]);
@@ -43,7 +43,7 @@ class Form extends Component
             abort_unless($actor->can('create', Agent::class), 403);
             $this->canEdit = true;
             $this->agent = [
-                'first_name' => '', 'last_name' => '', 'email' => '', 'phone' => '',
+                'type' => '', 'first_name' => '', 'last_name' => '', 'email' => '', 'phone' => '',
                 'office_address' => '', 'state' => '', 'city' => '', 'city_other' => '',
                 'description' => '', 'work_location' => '', 'linkedin_url' => '',
                 'instagram_url' => '', 'facebook_url' => '', 'twitter_url' => '',
@@ -79,6 +79,7 @@ class Form extends Component
         $unitId = (int) ($this->agent['business_unit_id'] ?? 0);
 
         $this->validate([
+            'agent.type' => ['required', 'string', Rule::in(array_keys(Agent::TYPES))],
             'agent.first_name' => 'required|string|max:100',
             'agent.last_name' => 'required|string|max:100',
             'agent.email' => ['nullable', 'email', 'max:255', Rule::unique('agents', 'email')->where('business_unit_id', $unitId)->ignore($this->agentId)],
@@ -112,6 +113,7 @@ class Form extends Component
 
         $email = trim((string) ($this->agent['email'] ?? ''));
         $payload = [
+            'type' => $this->agent['type'],
             'first_name' => trim($this->agent['first_name']),
             'last_name' => trim($this->agent['last_name']),
             'email' => $email !== '' ? $email : null,
@@ -138,7 +140,7 @@ class Form extends Component
             $saved = Agent::query()->create($payload);
         }
 
-        session()->flash('status', 'Agent saved.');
+        session()->flash('status', 'Agent/Owner saved.');
 
         return redirect()->route('agents.edit', $saved);
     }
@@ -152,7 +154,7 @@ class Form extends Component
         if (! $this->deleteModel($agent)) {
             return null;
         }
-        session()->flash('status', 'Agent removed.');
+        session()->flash('status', 'Agent/Owner removed.');
 
         return redirect()->route('agents.index');
     }
@@ -176,7 +178,8 @@ class Form extends Component
                 ? BusinessUnit::query()->orderBy('name')->get()
                 : collect(),
             'owners' => User::query()->where('is_active', true)->when($unitId, fn ($query) => $query->where('business_unit_id', $unitId))->orderBy('name')->get(),
-        ])->layout('components.layouts.app', ['title' => $this->agentId ? 'Edit agent' : 'New agent']);
+            'types' => Agent::TYPES,
+        ])->layout('components.layouts.app', ['title' => $this->agentId ? 'Edit agent/owner' : 'New agent/owner']);
     }
 
     private function blankToNull(mixed $value): ?string

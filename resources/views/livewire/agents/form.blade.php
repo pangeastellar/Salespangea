@@ -1,12 +1,22 @@
 <div>
-    <h1 class="text-2xl font-semibold">{{ $agentId ? 'Edit agent' : 'New agent' }}</h1>
+    <h1 class="text-2xl font-semibold">{{ $agentId ? 'Edit agent/owner' : 'New agent/owner' }}</h1>
     <p class="mt-1 text-sm text-slate-500">Channel partner details. State and city lists are for India.</p>
     @if ($statesUnavailable)
         <p class="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">States could not be loaded. Try again in a moment.</p>
     @endif
     <form wire:submit="save" class="mt-4 grid gap-4 rounded-2xl bg-white p-6 shadow-sm md:grid-cols-2">
-        <x-field label="First name" name="agent.first_name"><input wire:model="agent.first_name" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></x-field>
-        <x-field label="Last name" name="agent.last_name"><input wire:model="agent.last_name" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></x-field>
+        <div class="grid gap-4 md:col-span-2 md:grid-cols-3">
+            <x-field label="Type" name="agent.type">
+                <select wire:model="agent.type" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                    <option value="">Type</option>
+                    @foreach ($types as $value => $label)
+                        <option value="{{ $value }}">{{ $label }}</option>
+                    @endforeach
+                </select>
+            </x-field>
+            <x-field label="First name" name="agent.first_name"><input wire:model="agent.first_name" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></x-field>
+            <x-field label="Last name" name="agent.last_name"><input wire:model="agent.last_name" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></x-field>
+        </div>
         <x-field label="Email" name="agent.email"><input wire:model="agent.email" type="email" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></x-field>
         <x-field label="Phone" name="agent.phone"><input wire:model="agent.phone" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></x-field>
         <div class="md:col-span-2"><x-field label="Office address" name="agent.office_address"><textarea wire:model="agent.office_address" rows="2" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></textarea></x-field></div>
@@ -45,7 +55,7 @@
         <div class="md:col-span-2"><x-field label="Description" name="agent.description"><textarea wire:model="agent.description" rows="3" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></textarea></x-field></div>
         <div class="flex flex-wrap gap-2 md:col-span-2">
             @if ($canEdit)
-                <button class="rounded-lg bg-teal-700 px-4 py-2 text-sm font-semibold text-white">Save agent</button>
+                <button class="rounded-lg bg-teal-700 px-4 py-2 text-sm font-semibold text-white">Save</button>
             @endif
             @if ($agentId)
                 <x-delete-entry class="px-4 py-2" />
