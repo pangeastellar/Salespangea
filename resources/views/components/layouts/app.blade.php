@@ -26,6 +26,22 @@
         .lead-form-split { display: flex; flex-wrap: nowrap; align-items: flex-start; gap: 1rem; }
         .lead-form-pane { flex: 7 1 0; min-width: 0; }
         .lead-activity-pane { flex: 3 1 0; min-width: 0; position: sticky; top: 4.5rem; }
+        .sp-combobox { position: relative; width: 100%; }
+        .sp-combobox-trigger { display: flex; width: 100%; min-height: 40px; max-height: 40px; align-items: center; justify-content: space-between; gap: 8px; box-sizing: border-box; margin: 0; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; padding: 8px 12px; text-align: left; font-size: 14px; line-height: 20px; cursor: pointer; }
+        .sp-combobox-value { display: block; min-width: 0; flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #94a3b8; }
+        .sp-combobox-value.is-selected { color: #0f172a; }
+        .sp-combobox-chevron { display: block; width: 0; height: 0; flex: 0 0 auto; border-left: 5px solid transparent; border-right: 5px solid transparent; border-top: 6px solid #94a3b8; }
+        .sp-combobox-menu { position: absolute; top: calc(100% + 4px); right: 0; left: 0; z-index: 80; display: none !important; max-height: 240px; flex-direction: column; overflow: hidden; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; box-shadow: 0 10px 15px -3px rgb(15 23 42 / 0.12); }
+        .sp-combobox-menu.is-open { display: flex !important; }
+        .sp-combobox-search { flex: 0 0 auto; border-bottom: 1px solid #e2e8f0; padding: 8px; }
+        .sp-combobox-search input { display: block; width: 100%; box-sizing: border-box; margin: 0; border: 1px solid #cbd5e1; border-radius: 6px; padding: 6px 12px; font-size: 14px; line-height: 20px; }
+        .sp-combobox-options { min-height: 0; flex: 1 1 auto; margin: 0; overflow-x: hidden; overflow-y: auto; list-style: none; padding: 4px 0; max-height: 180px; }
+        .sp-combobox-options li { margin: 0; padding: 0; }
+        .sp-combobox-options button { display: block; width: 100%; box-sizing: border-box; margin: 0; border: 0; background: transparent; padding: 8px 12px; text-align: left; font-size: 14px; line-height: 20px; color: #0f172a; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .sp-combobox-options button.is-placeholder { color: #64748b; }
+        .sp-combobox-options button.is-active, .sp-combobox-options button:hover { background: #f0fdfa; }
+        .sp-combobox-options button.is-current { font-weight: 600; color: #134e4a; }
+        .sp-combobox-empty { padding: 8px 12px; color: #64748b; font-size: 14px; }
     </style>
     @livewireStyles
 </head>

@@ -44,10 +44,13 @@
 }
 
 .sp-combobox-chevron {
-    width: 16px;
-    height: 16px;
-    flex: 0 0 16px;
-    color: #94a3b8;
+    display: block;
+    width: 0;
+    height: 0;
+    flex: 0 0 auto;
+    border-left: 5px solid transparent;
+    border-right: 5px solid transparent;
+    border-top: 6px solid #94a3b8;
 }
 
 .sp-combobox-menu {
@@ -55,8 +58,8 @@
     top: calc(100% + 0.25rem);
     right: 0;
     left: 0;
-    z-index: 50;
-    display: flex;
+    z-index: 80;
+    display: none !important;
     max-height: 16rem;
     flex-direction: column;
     overflow: hidden;
@@ -64,6 +67,10 @@
     border-radius: 0.5rem;
     background: #fff;
     box-shadow: 0 10px 15px -3px rgb(15 23 42 / 0.12);
+}
+
+.sp-combobox-menu.is-open {
+    display: flex !important;
 }
 
 .sp-combobox-search {
