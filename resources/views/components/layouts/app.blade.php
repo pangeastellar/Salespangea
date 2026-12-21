@@ -91,6 +91,7 @@
                         $navAllowed = match ($permission) {
                             'agents.view' => auth()->user()->can('viewAny', \App\Models\Agent::class),
                             'properties.view' => auth()->user()->can('viewAny', \App\Models\Property::class),
+                            'settings.manage' => auth()->user()->can('settings.manage') || auth()->user()->can('settings.mail'),
                             default => auth()->user()->can($permission),
                         };
                     @endphp

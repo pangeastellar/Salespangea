@@ -2,31 +2,139 @@
 
 namespace App\Livewire\Settings;
 
+use App\Mail\SmtpTestMail;
 use App\Models\CustomFieldDefinition;
+use App\Models\Lead;
 use App\Models\LeadSource;
 use App\Models\LeadStage;
+use App\Models\MailSetting;
 use App\Models\Opportunity;
 use App\Models\OpportunityStage;
-use App\Models\Lead;
+use App\Services\MailSettingService;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Livewire\Component;
+use Throwable;
 
 class Index extends Component
 {
+    public string $tab = 'catalog';
+
     public string $stageName = '';
 
     public string $sourceName = '';
 
     public array $field = ['module' => 'lead', 'name' => '', 'type' => 'text', 'options' => '', 'is_required' => false];
 
+    public array $mail = [
+        'is_enabled' => false,
+        'host' => '',
+        'port' => '587',
+        'encryption' => 'tls',
+        'username' => '',
+        'password' => '',
+        'from_address' => '',
+        'from_name' => '',
+    ];
+
+    public bool $mailHasPassword = false;
+
+    public ?string $mailResult = null;
+
     public function mount(): void
     {
-        abort_unless(auth()->user()->can('settings.manage'), 403);
+        $actor = auth()->user();
+        abort_unless($actor->can('settings.manage') || $actor->can('settings.mail'), 403);
+
+        if (! $actor->can('settings.manage')) {
+            $this->tab = 'email';
+        }
+
+        $this->fillMailForm();
+    }
+
+    public function saveMail(MailSettingService $mailSettings): void
+    {
+        abort_unless(auth()->user()->can('settings.mail'), 403);
+
+        $this->validate([
+            'mail.host' => 'required_if:mail.is_enabled,true|nullable|string|max:255',
+            'mail.port' => 'required_if:mail.is_enabled,true|nullable|integer|min:1|max:65535',
+            'mail.encryption' => 'nullable|in:tls,smtps',
+            'mail.username' => 'nullable|string|max:255',
+            'mail.password' => 'nullable|string|max:500',
+            'mail.from_address' => 'required_if:mail.is_enabled,true|nullable|email|max:255',
+            'mail.from_name' => 'nullable|string|max:255',
+        ], [], [
+            'mail.host' => 'host',
+            'mail.port' => 'port',
+            'mail.from_address' => 'from address',
+        ]);
+
+        $setting = MailSetting::current() ?? new MailSetting;
+        if ($this->mail['is_enabled'] && blank($this->mail['password']) && blank($setting->password)) {
+            throw ValidationException::withMessages(['mail.password' => 'Enter the SMTP password.']);
+        }
+
+        $setting->fill([
+            'is_enabled' => (bool) $this->mail['is_enabled'],
+            'host' => $this->mail['host'] ?: null,
+            'port' => $this->mail['port'] ?: null,
+            'encryption' => $this->mail['encryption'] ?: null,
+            'username' => $this->mail['username'] ?: null,
+            'from_address' => $this->mail['from_address'] ?: null,
+            'from_name' => $this->mail['from_name'] ?: null,
+        ]);
+        if (filled($this->mail['password'])) {
+            $setting->password = $this->mail['password'];
+        }
+        $setting->save();
+
+        $this->mail['password'] = '';
+        $this->mailHasPassword = filled($setting->password);
+        $mailSettings->apply();
+        $this->mailResult = 'SMTP settings saved.';
+    }
+
+    public function sendTestEmail(MailSettingService $mailSettings): void
+    {
+        abort_unless(auth()->user()->can('settings.mail'), 403);
+
+        $this->saveMail($mailSettings);
+
+        try {
+            $to = auth()->user()->email;
+            Mail::to($to)->send(new SmtpTestMail);
+            $this->mailResult = 'Test email sent to '.$to.'.';
+        } catch (Throwable $exception) {
+            $this->mailResult = 'Could not send the test email: '.$exception->getMessage();
+        }
+    }
+
+    private function fillMailForm(): void
+    {
+        $setting = MailSetting::current();
+        if (! $setting) {
+            return;
+        }
+
+        $this->mail = [
+            'is_enabled' => $setting->is_enabled,
+            'host' => $setting->host ?? '',
+            'port' => (string) ($setting->port ?: '587'),
+            'encryption' => $setting->encryption ?? 'tls',
+            'username' => $setting->username ?? '',
+            'password' => '',
+            'from_address' => $setting->from_address ?? '',
+            'from_name' => $setting->from_name ?? '',
+        ];
+        $this->mailHasPassword = filled($setting->password);
     }
 
     public function addLeadStage(): void
     {
+        abort_unless(auth()->user()->can('settings.manage'), 403);
         $this->validate(['stageName' => 'required|string|max:100']);
         $slug = Str::slug($this->stageName);
         LeadStage::query()->create([
@@ -39,6 +147,7 @@ class Index extends Component
 
     public function move(string $type, int $id, int $direction): void
     {
+        abort_unless(auth()->user()->can('settings.manage'), 403);
         $model = $type === 'lead' ? LeadStage::query()->findOrFail($id) : OpportunityStage::query()->findOrFail($id);
         $swap = ($type === 'lead' ? LeadStage::query() : OpportunityStage::query())
             ->where('sort_order', $direction < 0 ? '<' : '>', $model->sort_order)
@@ -54,18 +163,21 @@ class Index extends Component
 
     public function toggleStage(string $type, int $id): void
     {
+        abort_unless(auth()->user()->can('settings.manage'), 403);
         $model = $type === 'lead' ? LeadStage::query()->findOrFail($id) : OpportunityStage::query()->findOrFail($id);
         $model->update(['is_active' => ! $model->is_active]);
     }
 
     public function renameStage(string $type, int $id, string $name): void
     {
+        abort_unless(auth()->user()->can('settings.manage'), 403);
         $model = $type === 'lead' ? LeadStage::query()->findOrFail($id) : OpportunityStage::query()->findOrFail($id);
         $model->update(['name' => $name]);
     }
 
     public function deleteStage(string $type, int $id): void
     {
+        abort_unless(auth()->user()->can('settings.manage'), 403);
         if ($type === 'lead') {
             $stage = LeadStage::query()->findOrFail($id);
             if ($stage->is_system || Lead::withoutGlobalScopes()->where('lead_stage_id', $stage->id)->exists()) {
@@ -85,6 +197,7 @@ class Index extends Component
 
     public function addSource(): void
     {
+        abort_unless(auth()->user()->can('settings.manage'), 403);
         $this->validate(['sourceName' => 'required|string|max:100']);
         LeadSource::query()->create([
             'name' => $this->sourceName,
@@ -96,12 +209,14 @@ class Index extends Component
 
     public function toggleSource(int $id): void
     {
+        abort_unless(auth()->user()->can('settings.manage'), 403);
         $source = LeadSource::query()->findOrFail($id);
         $source->update(['is_active' => ! $source->is_active]);
     }
 
     public function addField(): void
     {
+        abort_unless(auth()->user()->can('settings.manage'), 403);
         $this->validate(['field.name' => 'required|string|max:100', 'field.module' => 'required|in:lead,account,opportunity', 'field.type' => 'required|in:text,textarea,number,date,select']);
         $options = $this->field['type'] === 'select'
             ? array_values(array_filter(array_map('trim', explode(',', $this->field['options'] ?? ''))))
@@ -121,6 +236,7 @@ class Index extends Component
 
     public function toggleField(int $id): void
     {
+        abort_unless(auth()->user()->can('settings.manage'), 403);
         $field = CustomFieldDefinition::query()->findOrFail($id);
         $field->update(['is_active' => ! $field->is_active]);
     }

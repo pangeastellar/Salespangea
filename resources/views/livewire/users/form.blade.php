@@ -4,7 +4,11 @@
         <x-field label="Name" name="user.name"><input wire:model="user.name" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></x-field>
         <x-field label="Email" name="user.email"><input wire:model="user.email" type="email" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></x-field>
         <x-field label="Phone" name="user.phone"><input wire:model="user.phone" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></x-field>
-        <x-field label="Password" name="user.password"><input wire:model="user.password" type="password" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></x-field>
+        @if ($userId)
+            <x-field label="Password" name="user.password"><input wire:model="user.password" type="password" autocomplete="new-password" placeholder="Leave blank to keep" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></x-field>
+        @else
+            <p class="text-sm text-slate-600 md:col-span-2">A temporary password will be emailed to this user, with a link to change it.</p>
+        @endif
         <x-field label="Role" name="user.role"><select wire:model="user.role" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">@foreach ($roles as $role)<option value="{{ $role->name }}">{{ $role->name }}</option>@endforeach</select></x-field>
         <x-field label="Business unit" name="user.business_unit_id"><select wire:model="user.business_unit_id" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"><option value="">None (cross-unit role)</option>@foreach ($units as $unit)<option value="{{ $unit->id }}">{{ $unit->name }}</option>@endforeach</select></x-field>
         <x-field label="Manager" name="user.manager_id"><select wire:model="user.manager_id" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"><option value="">None</option>@foreach ($managers as $manager)<option value="{{ $manager->id }}">{{ $manager->name }}</option>@endforeach</select></x-field>
@@ -29,6 +33,9 @@
         <div class="flex flex-wrap gap-2 md:col-span-2">
             <button class="rounded-lg bg-teal-700 px-4 py-2 text-sm font-semibold text-white">Save user</button>
             @if ($userId)
+                @can('users.edit')
+                    <button type="button" wire:click="resendCredentials" wire:confirm="This emails a new temporary password. The current password will stop working." class="rounded-lg border border-slate-300 px-4 py-2 text-sm">Email login details</button>
+                @endcan
                 <x-delete-entry class="px-4 py-2" />
             @endif
         </div>

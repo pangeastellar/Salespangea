@@ -3,8 +3,10 @@
 namespace App\Services;
 
 use App\Models\User;
+use App\Notifications\AccountCreated;
 use App\Support\Roles;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Spatie\Permission\Models\Role;
 
@@ -12,14 +14,7 @@ class UserAdminService
 {
     public function save(User $actor, array $data, ?User $user = null): User
     {
-        abort_unless($actor->can($user ? 'users.edit' : 'users.create'), 403);
-
-        if ($user && ! $actor->canAccessAllUnits() && (int) $user->business_unit_id !== (int) $actor->business_unit_id) {
-            abort(404);
-        }
-        if ($user?->hasRole(Roles::SUPER_ADMIN) && ! $actor->hasRole(Roles::SUPER_ADMIN)) {
-            abort(403);
-        }
+        $this->assertCanManage($actor, $user, $user ? 'users.edit' : 'users.create');
 
         $role = Role::findByName($data['role']);
         $this->assertCanAssign($actor, $role);
@@ -56,10 +51,14 @@ class UserAdminService
             'is_active' => $active,
         ];
 
+        $plainPassword = null;
+        $created = $user === null;
         if (! empty($data['password'])) {
-            $payload['password'] = $data['password'];
+            $plainPassword = (string) $data['password'];
+            $payload['password'] = $plainPassword;
         } elseif (! $user) {
-            throw ValidationException::withMessages(['user.password' => 'A password is required.']);
+            $plainPassword = Str::password(12);
+            $payload['password'] = $plainPassword;
         }
 
         if ($user) {
@@ -70,8 +69,22 @@ class UserAdminService
 
         $user->syncRoles([$role->name]);
         $user->syncPermissions($direct->all());
+        $user = $user->refresh();
 
-        return $user->refresh();
+        if ($created && $plainPassword) {
+            $this->sendCredentials($user, $plainPassword, false);
+        }
+
+        return $user;
+    }
+
+    public function resendCredentials(User $actor, User $user): void
+    {
+        $this->assertCanManage($actor, $user, 'users.edit');
+
+        $plainPassword = Str::password(12);
+        $user->update(['password' => $plainPassword]);
+        $this->sendCredentials($user->refresh(), $plainPassword, true);
     }
 
     public function deactivate(User $actor, User $user): void
@@ -127,6 +140,24 @@ class UserAdminService
         }
 
         return $names->values();
+    }
+
+    private function sendCredentials(User $user, string $plainPassword, bool $resent): void
+    {
+        app(MailSettingService::class)->apply();
+        $user->notify(new AccountCreated($plainPassword, $resent));
+    }
+
+    private function assertCanManage(User $actor, ?User $user, string $ability): void
+    {
+        abort_unless($actor->can($ability), 403);
+
+        if ($user && ! $actor->canAccessAllUnits() && (int) $user->business_unit_id !== (int) $actor->business_unit_id) {
+            abort(404);
+        }
+        if ($user?->hasRole(Roles::SUPER_ADMIN) && ! $actor->hasRole(Roles::SUPER_ADMIN)) {
+            abort(403);
+        }
     }
 
     private function assertCanAssign(User $actor, Role $role): void

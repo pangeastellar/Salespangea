@@ -55,17 +55,29 @@ class Form extends Component
 
     public function save(UserAdminService $admins)
     {
+        if (blank($this->user['password'] ?? null)) {
+            $this->user['password'] = null;
+        }
+
         $this->validate([
             'user.name' => 'required|string|max:255',
             'user.email' => 'required|email|max:255|unique:users,email,'.($this->userId ?? 'NULL'),
-            'user.password' => [$this->userId ? 'nullable' : 'required', 'string', 'min:8'],
+            'user.password' => ['nullable', 'string', 'min:8'],
             'user.role' => 'required',
         ]);
         $record = $this->userId ? User::query()->findOrFail($this->userId) : null;
+        $created = $this->userId === null;
         $admins->save(auth()->user(), array_merge($this->user, ['permissions' => $this->permissions]), $record);
-        session()->flash('status', 'User saved.');
+        session()->flash('status', $created ? 'User saved. Login details were emailed.' : 'User saved.');
 
         return redirect()->route('users.index');
+    }
+
+    public function resendCredentials(UserAdminService $admins): void
+    {
+        $user = User::query()->findOrFail($this->userId);
+        $admins->resendCredentials(auth()->user(), $user);
+        session()->flash('status', 'Login details were emailed.');
     }
 
     public function deleteEntry(UserAdminService $admins)

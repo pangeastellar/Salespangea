@@ -97,6 +97,6 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::get('/users/{record}/edit', UserForm::class)->middleware('can:users.edit')->name('users.edit');
 
     Route::get('/roles', Matrix::class)->middleware('can:roles.view')->name('roles.index');
-    Route::get('/settings', SettingsIndex::class)->middleware('can:settings.manage')->name('settings.index');
+    Route::get('/settings', SettingsIndex::class)->name('settings.index');
     Route::get('/settings/meta', MetaSettings::class)->middleware('can:meta.manage')->name('settings.meta');
 });

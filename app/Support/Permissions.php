@@ -19,7 +19,7 @@ final class Permissions
             'opportunities' => ['view', 'create', 'edit', 'delete', 'assign', 'approve'],
             'users' => ['view', 'create', 'edit', 'delete', 'manage'],
             'roles' => ['view', 'manage'],
-            'settings' => ['manage'],
+            'settings' => ['manage', 'mail'],
             'meta' => ['manage'],
             'pipeline' => ['view'],
             'business-units' => ['access-all'],
@@ -62,6 +62,7 @@ final class Permissions
                 'opportunities.view', 'opportunities.create', 'opportunities.edit', 'opportunities.assign',
                 'pipeline.view',
                 'meta.manage',
+                'settings.mail',
             ],
             Roles::SALES_MANAGER => [
                 'leads.view', 'leads.create', 'leads.edit', 'leads.assign',

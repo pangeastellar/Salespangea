@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Models\User;
+use App\Services\MailSettingService;
 use App\Support\Roles;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Gate;
@@ -31,5 +32,7 @@ class AppServiceProvider extends ServiceProvider
 
             return null;
         });
+
+        app(MailSettingService::class)->apply();
     }
 }

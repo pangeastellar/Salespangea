@@ -23,6 +23,12 @@ class Index extends Component
         session()->flash('status', 'User deactivated.');
     }
 
+    public function resendCredentials(int $userId, UserAdminService $admins): void
+    {
+        $admins->resendCredentials(auth()->user(), User::query()->findOrFail($userId));
+        session()->flash('status', 'Login details were emailed.');
+    }
+
     public function deleteEntry(int $id, UserAdminService $admins): void
     {
         $user = User::query()->findOrFail($id);

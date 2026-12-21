@@ -16,6 +16,9 @@
                         <td>{{ $user->businessUnit?->code ?: 'All' }}</td>
                         <td>{{ $user->is_active ? 'Active' : 'Inactive' }}</td>
                         <td class="flex items-center gap-3 px-3 py-3">
+                            @can('users.edit')
+                                <button type="button" wire:click="resendCredentials({{ $user->id }})" wire:confirm="This emails a new temporary password. The current password will stop working." class="text-xs text-teal-800">Email details</button>
+                            @endcan
                             @if ($user->is_active)<button wire:click="deactivate({{ $user->id }})" class="text-xs text-red-700">Deactivate</button>@endif
                             <x-delete-entry :id="$user->id" class="px-2 py-1 text-xs" />
                         </td>
