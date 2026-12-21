@@ -230,7 +230,8 @@ it('lets a pangea executive create a property with agents loaded in the dropdown
 
     Livewire::actingAs($exec)
         ->test(PropertyForm::class)
-        ->assertSee('Fetched Partner')
+        ->assertSee('Fetched Partner : Agent : 9000011111')
+        ->assertSee('Search name, type, or mobile')
         ->assertSet('property.agent_id', $agent->id)
         ->set('property.name', 'Exec Shop')
         ->set('property.location', 'SG Highway')

@@ -25,12 +25,7 @@
                 <option value="{{ $item }}">{{ $item }}</option>
             @endforeach
         </select>
-        <select wire:model.live="agentId" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
-            <option value="">All agents</option>
-            @foreach ($agents as $agent)
-                <option value="{{ $agent->id }}">{{ $agent->full_name }}</option>
-            @endforeach
-        </select>
+        <x-searchable-select wire:model.live="agentId" :options="\App\Models\Agent::selectOptions($agents)" placeholder="All agents" />
         @if ($units->isNotEmpty())
             <select wire:model.live="unitId" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
                 <option value="">All units</option>

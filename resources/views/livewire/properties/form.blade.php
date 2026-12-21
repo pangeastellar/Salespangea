@@ -4,12 +4,7 @@
         <div class="grid gap-4 md:grid-cols-2">
             <div class="grid content-start gap-4">
                 <x-field label="Agent" name="property.agent_id">
-                    <select wire:model="property.agent_id" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
-                        <option value="">Select</option>
-                        @foreach ($agents as $agent)
-                            <option value="{{ $agent->id }}">{{ $agent->full_name }}@if ($agent->phone) · {{ $agent->phone }}@endif</option>
-                        @endforeach
-                    </select>
+                    <x-searchable-select wire:model="property.agent_id" :options="\App\Models\Agent::selectOptions($agents)" placeholder="Select" />
                     @if ($agents->isEmpty())
                         <p class="mt-1 text-xs text-amber-800">No agents in your unit yet.
                             @can('create', \App\Models\Agent::class)

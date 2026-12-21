@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Collection;
 
 #[Fillable([
     'reference', 'business_unit_id', 'owner_id', 'type', 'first_name', 'last_name', 'email', 'phone',
@@ -43,6 +44,27 @@ class Agent extends Model
     protected function typeLabel(): Attribute
     {
         return Attribute::get(fn (): string => self::TYPES[$this->type] ?? '');
+    }
+
+    protected function catalogLabel(): Attribute
+    {
+        return Attribute::get(function (): string {
+            return collect([$this->full_name, $this->type_label, $this->phone])
+                ->filter(fn (?string $part): bool => filled($part))
+                ->implode(' : ');
+        });
+    }
+
+    /**
+     * @param  Collection<int, self>  $agents
+     * @return list<array{id: int, label: string}>
+     */
+    public static function selectOptions(Collection $agents): array
+    {
+        return $agents->map(fn (self $agent): array => [
+            'id' => $agent->id,
+            'label' => $agent->catalog_label,
+        ])->values()->all();
     }
 
     public function businessUnit(): BelongsTo
