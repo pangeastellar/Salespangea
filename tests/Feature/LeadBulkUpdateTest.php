@@ -97,6 +97,50 @@ it('does not let a sales executive change owner or business unit', function () {
         ->and($lead->priority)->toBe('high');
 });
 
+it('filters leads by business unit instead of campaign brand names', function () {
+    $admin = bulkLeadUser(Roles::SUPER_ADMIN);
+    bulkLead($this->pfl->id, $admin->id, ['first_name' => 'PflPerson']);
+    bulkLead($this->pangea->id, $admin->id, ['first_name' => 'PangeaPerson']);
+
+    Livewire::actingAs($admin)->test(LeadIndex::class)
+        ->assertSee('All business units')
+        ->assertDontSee('All campaign names')
+        ->set('unitId', (string) $this->pfl->id)
+        ->assertSee('PflPerson')
+        ->assertDontSee('PangeaPerson')
+        ->set('unitId', (string) $this->pangea->id)
+        ->assertSee('PangeaPerson')
+        ->assertDontSee('PflPerson');
+});
+
+it('lists newly added lead campaigns in the all campaigns filter', function () {
+    $admin = bulkLeadUser(Roles::SUPER_ADMIN);
+    bulkCampaign($this->pfl->id, 'Meta South Ex');
+    bulkLead($this->pfl->id, $admin->id, [
+        'first_name' => 'Imported',
+        'campaign_name' => 'Brand New Walk-in',
+        'lead_campaign' => 'Brand New Walk-in',
+    ]);
+    bulkLead($this->pangea->id, $admin->id, [
+        'first_name' => 'OtherUnit',
+        'campaign_name' => 'Pangea Only Drive',
+        'lead_campaign' => 'Pangea Only Drive',
+    ]);
+
+    Livewire::actingAs($admin)
+        ->test(LeadIndex::class)
+        ->assertSeeHtml('value="Brand New Walk-in"')
+        ->assertSeeHtml('value="Meta South Ex"')
+        ->assertSeeHtml('value="Pangea Only Drive"')
+        ->set('campaignName', 'Brand New Walk-in')
+        ->assertSee('Imported')
+        ->assertDontSee('OtherUnit')
+        ->set('campaignName', '')
+        ->set('unitId', (string) $this->pfl->id)
+        ->assertSeeHtml('value="Brand New Walk-in"')
+        ->assertDontSeeHtml('value="Pangea Only Drive"');
+});
+
 it('lists every campaign name and source on bulk update, shows source, and hides company', function () {
     $admin = bulkLeadUser(Roles::SUPER_ADMIN);
     bulkCampaign($this->pfl->id, 'Meta South Ex');

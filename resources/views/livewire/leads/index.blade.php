@@ -17,12 +17,9 @@
         <select wire:model.live="sourceId" class="rounded-lg border border-slate-300 px-3 py-2 text-sm"><option value="">All sources</option>@foreach ($sources as $source)<option value="{{ $source->id }}">{{ $source->name }}</option>@endforeach</select>
         <select wire:model.live="ownerId" class="rounded-lg border border-slate-300 px-3 py-2 text-sm"><option value="">All owners</option>@foreach ($owners as $owner)<option value="{{ $owner->id }}">{{ $owner->name }}</option>@endforeach</select>
         <select wire:model.live="priority" class="rounded-lg border border-slate-300 px-3 py-2 text-sm"><option value="">All priorities</option>@foreach (['low','medium','high','urgent'] as $item)<option value="{{ $item }}">{{ ucfirst($item) }}</option>@endforeach</select>
-        @if ($units->isNotEmpty())
-            <select wire:model.live="unitId" class="rounded-lg border border-slate-300 px-3 py-2 text-sm"><option value="">All units</option>@foreach ($units as $unit)<option value="{{ $unit->id }}">{{ $unit->name }}</option>@endforeach</select>
-        @endif
+        <select wire:model.live="unitId" class="rounded-lg border border-slate-300 px-3 py-2 text-sm"><option value="">All business units</option>@foreach ($units as $unit)<option value="{{ $unit->id }}">{{ $unit->name }}</option>@endforeach</select>
         <select wire:model.live="channel" class="rounded-lg border border-slate-300 px-3 py-2 text-sm"><option value="">Facebook and Instagram</option><option value="facebook">Facebook</option><option value="instagram">Instagram</option></select>
-        <select wire:model.live="campaignBrand" class="rounded-lg border border-slate-300 px-3 py-2 text-sm"><option value="">All campaign names</option><option value="pangea">Pangea campaigns</option><option value="pfl">PFL campaigns</option></select>
-        <select wire:model.live="campaignId" class="rounded-lg border border-slate-300 px-3 py-2 text-sm"><option value="">All campaigns</option>@foreach ($campaigns as $campaign)<option value="{{ $campaign->id }}">{{ $campaign->name }}</option>@endforeach</select>
+        <select wire:model.live="campaignName" class="rounded-lg border border-slate-300 px-3 py-2 text-sm"><option value="">All campaigns</option>@foreach ($campaigns as $campaign)<option value="{{ $campaign }}">{{ $campaign }}</option>@endforeach</select>
         <input wire:model.live="createdFrom" type="date" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
         <input wire:model.live="createdTo" type="date" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
         <label class="flex items-center gap-2 text-sm"><input type="checkbox" wire:model.live="includeArchived"> Include archived</label>
@@ -39,7 +36,7 @@
                 @endcan
                 @can('leads.edit')
                     <select wire:model.live="bulkSourceId" class="rounded-lg border border-slate-300 px-3 py-2"><option value="">Source</option>@foreach ($sources as $source)<option value="{{ $source->id }}">{{ $source->name }}</option>@endforeach</select>
-                    @if ($units->isNotEmpty())
+                    @if (auth()->user()->canAccessAllUnits() && $units->isNotEmpty())
                         <select wire:model.live="bulkUnitId" class="rounded-lg border border-slate-300 px-3 py-2"><option value="">Business unit</option>@foreach ($units as $unit)<option value="{{ $unit->id }}">{{ $unit->name }}</option>@endforeach</select>
                     @endif
                     <select wire:model.live="bulkCampaign" class="rounded-lg border border-slate-300 px-3 py-2"><option value="">Campaign</option>@foreach ($bulkCampaigns as $campaign)<option value="{{ $campaign }}">{{ $campaign }}</option>@endforeach</select>

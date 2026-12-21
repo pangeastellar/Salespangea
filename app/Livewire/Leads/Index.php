@@ -41,9 +41,7 @@ class Index extends Component
 
     public string $channel = '';
 
-    public string $campaignId = '';
-
-    public string $campaignBrand = '';
+    public string $campaignName = '';
 
     public array $selected = [];
 
@@ -63,10 +61,15 @@ class Index extends Component
 
     public function updated(string $property): void
     {
-        if (in_array($property, ['search', 'stageId', 'sourceId', 'ownerId', 'unitId', 'priority', 'createdFrom', 'createdTo', 'includeArchived', 'channel', 'campaignId', 'campaignBrand'], true)) {
+        if (in_array($property, ['search', 'stageId', 'sourceId', 'ownerId', 'unitId', 'priority', 'createdFrom', 'createdTo', 'includeArchived', 'channel', 'campaignName'], true)) {
             $this->resetPage();
             $this->selected = [];
         }
+    }
+
+    public function updatedUnitId(): void
+    {
+        $this->campaignName = '';
     }
 
     public function updatedBulkUnitId(): void
@@ -173,11 +176,12 @@ class Index extends Component
             'owners' => User::query()->where('is_active', true)
                 ->when(! auth()->user()->canAccessAllUnits(), fn ($query) => $query->where('business_unit_id', auth()->user()->business_unit_id))
                 ->orderBy('name')->get(),
-            'units' => auth()->user()->canAccessAllUnits() ? BusinessUnit::query()->orderBy('name')->get() : collect(),
-            'campaigns' => MetaCampaign::query()
-                ->when(! auth()->user()->canAccessAllUnits(), fn ($query) => $query->where('business_unit_id', auth()->user()->business_unit_id))
+            'units' => BusinessUnit::query()
+                ->where('is_active', true)
+                ->when(! auth()->user()->canAccessAllUnits(), fn ($query) => $query->whereKey(auth()->user()->business_unit_id))
                 ->orderBy('name')
                 ->get(),
+            'campaigns' => $this->campaignNames(),
             'bulkCampaigns' => $this->campaignNames(),
         ])->layout('components.layouts.app');
     }
@@ -205,12 +209,10 @@ class Index extends Component
             ->when($this->createdFrom, fn ($query) => $query->whereDate('created_at', '>=', $this->createdFrom))
             ->when($this->createdTo, fn ($query) => $query->whereDate('created_at', '<=', $this->createdTo))
             ->when($this->channel, fn ($query) => $query->where('external_platform', $this->channel))
-            ->when($this->campaignBrand === 'pangea', fn ($query) => $query->where('campaign_name', 'like', '%pangea%'))
-            ->when($this->campaignBrand === 'pfl', fn ($query) => $query->where('campaign_name', 'like', '%pfl%'))
-            ->when($this->campaignId, function ($query) {
-                $externalId = MetaCampaign::query()->whereKey($this->campaignId)->value('external_id');
-                $query->where('campaign_external_id', $externalId ?: '0');
-            });
+            ->when($this->campaignName, fn ($query) => $query->where(function (Builder $query) {
+                $query->where('campaign_name', $this->campaignName)
+                    ->orWhere('lead_campaign', $this->campaignName);
+            }));
     }
 
     /**
@@ -218,17 +220,28 @@ class Index extends Component
      */
     private function campaignNames()
     {
+        $unitId = $this->unitId !== ''
+            ? (int) $this->unitId
+            : (auth()->user()->canAccessAllUnits() ? null : auth()->user()->business_unit_id);
+
         $fromMeta = MetaCampaign::query()
-            ->when(! auth()->user()->canAccessAllUnits(), fn ($query) => $query->where('business_unit_id', auth()->user()->business_unit_id))
+            ->when($unitId, fn ($query) => $query->where('business_unit_id', $unitId))
             ->pluck('name');
 
         $fromLeads = Lead::query()
-            ->whereNotNull('campaign_name')
-            ->where('campaign_name', '!=', '')
-            ->distinct()
-            ->pluck('campaign_name');
+            ->when($unitId, fn ($query) => $query->where('business_unit_id', $unitId))
+            ->where(function (Builder $query) {
+                $query->where(function (Builder $query) {
+                    $query->whereNotNull('campaign_name')->where('campaign_name', '!=', '');
+                })->orWhere(function (Builder $query) {
+                    $query->whereNotNull('lead_campaign')->where('lead_campaign', '!=', '');
+                });
+            })
+            ->get(['campaign_name', 'lead_campaign']);
 
-        return $fromMeta->merge($fromLeads)
+        return $fromMeta
+            ->merge($fromLeads->pluck('campaign_name'))
+            ->merge($fromLeads->pluck('lead_campaign'))
             ->map(fn ($name): string => trim((string) $name))
             ->filter()
             ->unique(fn (string $name): string => mb_strtolower($name))

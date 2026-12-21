@@ -1,6 +1,5 @@
 <?php
 
-use App\Livewire\Leads\Index as LeadIndex;
 use App\Livewire\Settings\Meta as MetaSettings;
 use App\Models\Activity;
 use App\Models\BusinessUnit;
@@ -179,20 +178,6 @@ it('imports paused campaigns and flags a conflicting campaign name', function ()
 
     $pangea = crmUser(Roles::SALES_EXECUTIVE, $this->pangea->id);
     $this->actingAs($pangea)->get(route('leads.show', $instagram))->assertNotFound();
-});
-
-it('filters leads by pangea and pfl campaign names', function () {
-    $owner = crmUser(Roles::SALES_MANAGER, $this->pfl->id);
-    makeLead($this->pfl->id, $owner->id, ['first_name' => 'PangeaPerson', 'campaign_name' => 'Pangea Summer']);
-    makeLead($this->pfl->id, $owner->id, ['first_name' => 'PflPerson', 'campaign_name' => 'PFL Winter']);
-
-    Livewire::actingAs($owner)->test(LeadIndex::class)
-        ->set('campaignBrand', 'pangea')
-        ->assertSee('PangeaPerson')
-        ->assertDontSee('PflPerson')
-        ->set('campaignBrand', 'pfl')
-        ->assertSee('PflPerson')
-        ->assertDontSee('PangeaPerson');
 });
 
 it('adds a repeat enquiry to the existing lead and flags a split match', function () {
