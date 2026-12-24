@@ -42,7 +42,8 @@ it('emails an auto-created password when an admin creates a user', function () {
 
     Livewire::actingAs($admin)
         ->test(UserForm::class)
-        ->set('user.name', 'Pat Kumar')
+        ->set('user.first_name', 'Pat')
+        ->set('user.last_name', 'Kumar')
         ->set('user.email', 'pat@example.com')
         ->set('user.role', Roles::SALES_EXECUTIVE)
         ->set('user.business_unit_id', $this->pfl->id)
@@ -74,7 +75,8 @@ it('does not email credentials when a user is edited', function () {
 
     Livewire::actingAs($admin)
         ->test(UserForm::class, ['record' => $user->id])
-        ->set('user.name', 'Updated Name')
+        ->set('user.first_name', 'Updated')
+        ->set('user.last_name', 'Name')
         ->call('save')
         ->assertHasNoErrors()
         ->assertRedirect(route('users.index'));

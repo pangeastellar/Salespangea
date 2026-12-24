@@ -4,14 +4,13 @@
         <div class="mt-4 rounded-lg border border-teal-200 bg-teal-50 px-4 py-3 text-sm text-teal-900">{{ $statusMessage }}</div>
     @endif
     <form wire:submit="save" class="mt-4 grid gap-4 rounded-2xl bg-white p-6 shadow-sm md:grid-cols-2">
-        <x-field label="Name" name="user.name"><input wire:model="user.name" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></x-field>
+        <x-field label="First name" name="user.first_name"><input wire:model="user.first_name" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></x-field>
+        <x-field label="Last name" name="user.last_name"><input wire:model="user.last_name" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></x-field>
         <x-field label="Email" name="user.email"><input wire:model="user.email" type="email" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></x-field>
         <x-field label="Phone" name="user.phone"><input wire:model="user.phone" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></x-field>
-        @if ($userId)
-            <x-field label="Password" name="user.password"><input wire:model="user.password" type="password" autocomplete="new-password" placeholder="Leave blank to keep" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></x-field>
-        @else
-            <p class="text-sm text-slate-600 md:col-span-2">A temporary password will be emailed to this user, with a link to change it.</p>
-        @endif
+        @unless ($userId)
+            <p class="text-sm text-slate-600 md:col-span-2">A temporary password will be emailed to this user, with a link to change it. Users change their own password from their profile.</p>
+        @endunless
         <x-field label="Role" name="user.role"><select wire:model="user.role" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">@foreach ($roles as $role)<option value="{{ $role->name }}">{{ $role->name }}</option>@endforeach</select></x-field>
         <x-field label="Business unit" name="user.business_unit_id"><select wire:model="user.business_unit_id" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"><option value="">None (cross-unit role)</option>@foreach ($units as $unit)<option value="{{ $unit->id }}">{{ $unit->name }}</option>@endforeach</select></x-field>
         <x-field label="Manager" name="user.manager_id"><select wire:model="user.manager_id" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"><option value="">None</option>@foreach ($managers as $manager)<option value="{{ $manager->id }}">{{ $manager->name }}</option>@endforeach</select></x-field>

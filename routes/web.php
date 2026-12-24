@@ -17,6 +17,7 @@ use App\Livewire\Leads\Index as LeadIndex;
 use App\Livewire\Opportunities\Form as OpportunityForm;
 use App\Livewire\Opportunities\Index as OpportunityIndex;
 use App\Livewire\Pipeline\Index as PipelineIndex;
+use App\Livewire\Profile\Index as ProfileIndex;
 use App\Livewire\Properties\Form as PropertyForm;
 use App\Livewire\Properties\Import as PropertyImport;
 use App\Livewire\Properties\Index as PropertyIndex;
@@ -38,7 +39,10 @@ Route::get('/', function () {
         : redirect()->route('login');
 });
 
-Route::view('/profile/password', 'profile.password')->middleware(['auth', 'active'])->name('profile.password');
+Route::middleware(['auth', 'active'])->group(function () {
+    Route::get('/profile', ProfileIndex::class)->name('profile.index');
+    Route::redirect('/profile/password', '/profile')->name('profile.password');
+});
 
 Route::match(['get', 'post'], '/webhooks/meta', MetaWebhookController::class)
     ->middleware('throttle:60,1')

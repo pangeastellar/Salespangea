@@ -8,6 +8,7 @@ use App\Notifications\PasswordResetLink;
 use App\Support\Roles;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Spatie\Permission\Models\Role;
 
@@ -43,10 +44,27 @@ class UserAdminService
             $direct = $direct->intersect($actor->getAllPermissions()->pluck('name'));
         }
 
+        [$firstName, $lastName] = $this->splitName($data);
+        $email = mb_strtolower(trim((string) ($data['email'] ?? '')));
+        $phone = filled($data['phone'] ?? null) ? trim((string) $data['phone']) : null;
+
+        validator([
+            'email' => $email,
+            'phone' => $phone,
+        ], [
+            'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user?->id)],
+            'phone' => ['nullable', 'string', 'max:30', Rule::unique('users', 'phone')->ignore($user?->id)],
+        ], [
+            'email.unique' => 'A user with this email already exists.',
+            'phone.unique' => 'A user with this phone number already exists.',
+        ])->validate();
+
         $payload = [
-            'name' => trim((string) $data['name']),
-            'email' => mb_strtolower(trim((string) $data['email'])),
-            'phone' => $data['phone'] ?: null,
+            'first_name' => $firstName,
+            'last_name' => $lastName,
+            'name' => trim($firstName.' '.$lastName),
+            'email' => $email,
+            'phone' => $phone,
             'business_unit_id' => $businessUnitId,
             'manager_id' => $data['manager_id'] ?: null,
             'is_active' => $active,
@@ -117,6 +135,28 @@ class UserAdminService
         }
 
         $user->delete();
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array{0: string, 1: string}
+     */
+    private function splitName(array $data): array
+    {
+        $first = trim((string) ($data['first_name'] ?? ''));
+        $last = trim((string) ($data['last_name'] ?? ''));
+
+        if ($first === '' && filled($data['name'] ?? null)) {
+            $parts = preg_split('/\s+/', trim((string) $data['name']), 2) ?: [];
+            $first = $parts[0] ?? '';
+            $last = $parts[1] ?? '';
+        }
+
+        if ($first === '') {
+            throw ValidationException::withMessages(['user.first_name' => 'Enter a first name.']);
+        }
+
+        return [$first, $last];
     }
 
     private function permissionNames(array $permissions): Collection

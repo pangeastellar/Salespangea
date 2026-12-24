@@ -9,6 +9,8 @@ use App\Services\UserAdminService;
 use App\Support\Permissions;
 use App\Support\Roles;
 use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Livewire\Component;
 use Spatie\Permission\Models\Role;
@@ -39,10 +41,10 @@ class Form extends Component
 
         $this->userId = $record?->id;
         $this->user = [
-            'name' => $record->name ?? '',
+            'first_name' => $record->first_name ?? '',
+            'last_name' => $record->last_name ?? '',
             'email' => $record->email ?? '',
             'phone' => $record->phone ?? '',
-            'password' => '',
             'business_unit_id' => $record->business_unit_id ?? $actor->business_unit_id,
             'manager_id' => $record->manager_id ?? '',
             'role' => $record?->roles->first()?->name ?? Roles::SALES_EXECUTIVE,
@@ -57,19 +59,37 @@ class Form extends Component
 
     public function save(UserAdminService $admins)
     {
-        if (blank($this->user['password'] ?? null)) {
-            $this->user['password'] = null;
+        $data = array_merge([], $this->user);
+        $data['phone'] = filled($data['phone'] ?? null) ? trim((string) $data['phone']) : null;
+
+        try {
+            Validator::make($data, [
+                'first_name' => 'required|string|max:100',
+                'last_name' => 'nullable|string|max:100',
+                'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($this->userId)],
+                'phone' => ['nullable', 'string', 'max:30', Rule::unique('users', 'phone')->ignore($this->userId)],
+                'role' => 'required',
+            ], [
+                'email.unique' => 'A user with this email already exists.',
+                'phone.unique' => 'A user with this phone number already exists.',
+            ])->validate();
+        } catch (ValidationException $exception) {
+            throw ValidationException::withMessages(
+                collect($exception->errors())->mapWithKeys(fn (array $messages, string $key) => ['user.'.$key => $messages])->all()
+            );
         }
 
-        $this->validate([
-            'user.name' => 'required|string|max:255',
-            'user.email' => 'required|email|max:255|unique:users,email,'.($this->userId ?? 'NULL'),
-            'user.password' => ['nullable', 'string', 'min:8'],
-            'user.role' => 'required',
-        ]);
         $record = $this->userId ? User::query()->findOrFail($this->userId) : null;
         $created = $this->userId === null;
-        $admins->save(auth()->user(), array_merge($this->user, ['permissions' => $this->permissions]), $record);
+        try {
+            $admins->save(auth()->user(), array_merge($data, ['permissions' => $this->permissions]), $record);
+        } catch (ValidationException $exception) {
+            throw ValidationException::withMessages(
+                collect($exception->errors())->mapWithKeys(function (array $messages, string $key) {
+                    return [str_starts_with($key, 'user.') ? $key : 'user.'.$key => $messages];
+                })->all()
+            );
+        }
         session()->flash('status', $created ? 'User saved. Login details were emailed.' : 'User saved.');
 
         return redirect()->route('users.index');

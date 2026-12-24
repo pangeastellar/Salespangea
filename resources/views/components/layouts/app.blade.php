@@ -117,7 +117,9 @@
                 </div>
                 <div class="flex items-center gap-4">
                     <livewire:notifications.bell />
-                    <a href="{{ route('profile.password') }}" class="text-sm text-slate-600 hover:text-slate-900">Password</a>
+                    <a href="{{ route('profile.index') }}" class="rounded-full ring-offset-2 hover:ring-2 hover:ring-teal-600" title="My profile" aria-label="My profile">
+                        <x-user-avatar :user="auth()->user()" />
+                    </a>
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf
                         <button class="text-sm font-medium text-slate-700">Log out</button>

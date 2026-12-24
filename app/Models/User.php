@@ -10,14 +10,25 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Storage;
 use Spatie\Permission\Traits\HasRoles;
 
-#[Fillable(['name', 'email', 'password', 'phone', 'business_unit_id', 'manager_id', 'is_active'])]
+#[Fillable(['name', 'first_name', 'last_name', 'email', 'password', 'phone', 'profile_photo_path', 'business_unit_id', 'manager_id', 'is_active'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, HasRoles, Notifiable;
+
+    protected static function booted(): void
+    {
+        static::saving(function (User $user): void {
+            $full = trim(($user->first_name ?? '').' '.($user->last_name ?? ''));
+            if ($full !== '') {
+                $user->name = $full;
+            }
+        });
+    }
 
     protected function casts(): array
     {
@@ -26,6 +37,15 @@ class User extends Authenticatable
             'password' => 'hashed',
             'is_active' => 'boolean',
         ];
+    }
+
+    public function avatarUrl(): ?string
+    {
+        if (blank($this->profile_photo_path)) {
+            return null;
+        }
+
+        return Storage::disk('public')->url($this->profile_photo_path);
     }
 
     public function businessUnit(): BelongsTo
