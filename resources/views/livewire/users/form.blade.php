@@ -24,8 +24,10 @@
                         <p class="text-sm font-medium capitalize">{{ $module }}</p>
                         <div class="mt-1 flex flex-wrap gap-2">
                             @foreach ($actions as $action)
-                                @php $key = $module.'.'.$action; @endphp
-                                <label class="flex items-center gap-1 text-xs"><input type="checkbox" wire:model="permissions.{{ $key }}"> {{ $action }}</label>
+                                <label class="flex items-center gap-1 text-xs">
+                                    <input type="checkbox" wire:model="permissions.{{ $module }}.{{ $action }}">
+                                    {{ $action }}
+                                </label>
                             @endforeach
                         </div>
                     </div>

@@ -52,9 +52,10 @@ class Form extends Component
             'role' => $record?->roles->first()?->name ?? Roles::SALES_EXECUTIVE,
             'is_active' => $record->is_active ?? true,
         ];
+        $granted = $record ? $record->getAllPermissions()->pluck('name') : collect();
         foreach (Permissions::modules() as $module => $actions) {
             foreach ($actions as $action) {
-                $this->permissions[$module][$action] = $record ? $record->hasDirectPermission($module.'.'.$action) : false;
+                $this->permissions[$module][$action] = $granted->contains($module.'.'.$action);
             }
         }
     }
@@ -84,7 +85,9 @@ class Form extends Component
         $record = $this->userId ? User::query()->findOrFail($this->userId) : null;
         $created = $this->userId === null;
         try {
-            $admins->save(auth()->user(), array_merge($data, ['permissions' => $this->permissions]), $record);
+            $admins->save(auth()->user(), array_merge($data, [
+                'permissions' => json_decode(json_encode($this->permissions), true) ?: [],
+            ]), $record);
         } catch (ValidationException $exception) {
             throw ValidationException::withMessages(
                 collect($exception->errors())->mapWithKeys(function (array $messages, string $key) {

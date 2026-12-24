@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
 use Livewire\Livewire;
+use Spatie\Permission\PermissionRegistrar;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 beforeEach(function () {
@@ -101,6 +102,32 @@ it('lists only admins and sales managers in the manager dropdown', function () {
         ->assertSee('Asha Admin')
         ->assertDontSee('Ravi Executive')
         ->assertDontSee('Neha Finance');
+});
+
+it('saves extra permissions and shows them on the next edit', function () {
+    $admin = emailFeatureUser(Roles::ADMIN, $this->pfl->id);
+    $user = emailFeatureUser(Roles::SALES_EXECUTIVE, $this->pfl->id);
+
+    expect($user->can('leads.assign'))->toBeFalse();
+
+    Livewire::actingAs($admin)
+        ->test(UserForm::class, ['record' => $user->id])
+        ->set('permissions.leads.assign', true)
+        ->set('permissions.users.view', true)
+        ->call('save')
+        ->assertHasNoErrors()
+        ->assertRedirect(route('users.index'));
+
+    $user->refresh();
+    app(PermissionRegistrar::class)->forgetCachedPermissions();
+    expect($user->can('leads.assign'))->toBeTrue()
+        ->and($user->hasDirectPermission('leads.assign'))->toBeTrue()
+        ->and($user->can('users.view'))->toBeTrue();
+
+    Livewire::actingAs($admin)
+        ->test(UserForm::class, ['record' => $user->id])
+        ->assertSet('permissions.leads.assign', true)
+        ->assertSet('permissions.users.view', true);
 });
 
 it('does not email credentials when a user is edited', function () {

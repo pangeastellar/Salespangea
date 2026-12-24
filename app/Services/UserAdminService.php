@@ -11,6 +11,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Spatie\Permission\Models\Role;
+use Spatie\Permission\PermissionRegistrar;
 
 class UserAdminService
 {
@@ -40,7 +41,7 @@ class UserAdminService
         }
 
         $direct = $this->permissionNames($data['permissions'] ?? []);
-        if (! $actor->hasRole(Roles::SUPER_ADMIN)) {
+        if (! $actor->hasRole(Roles::SUPER_ADMIN) && ! $actor->can('users.manage')) {
             $direct = $direct->intersect($actor->getAllPermissions()->pluck('name'));
         }
 
@@ -88,7 +89,10 @@ class UserAdminService
 
         $user->syncRoles([$role->name]);
         $user->syncPermissions($direct->all());
-        $user = $user->refresh();
+        $user->unsetRelation('roles');
+        $user->unsetRelation('permissions');
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+        $user = $user->fresh();
 
         if ($created && $plainPassword) {
             $this->sendCredentials($user, $plainPassword, false);
@@ -166,7 +170,7 @@ class UserAdminService
         foreach ($permissions as $key => $value) {
             if (is_array($value)) {
                 foreach ($value as $action => $enabled) {
-                    if ($enabled) {
+                    if ($this->permissionEnabled($enabled)) {
                         $names->push($key.'.'.$action);
                     }
                 }
@@ -174,12 +178,17 @@ class UserAdminService
                 continue;
             }
 
-            if ($value) {
+            if ($this->permissionEnabled($value)) {
                 $names->push((string) $key);
             }
         }
 
-        return $names->values();
+        return $names->unique()->values();
+    }
+
+    private function permissionEnabled(mixed $value): bool
+    {
+        return filter_var($value, FILTER_VALIDATE_BOOLEAN) || $value === 1 || $value === '1' || $value === 'on';
     }
 
     private function sendCredentials(User $user, string $plainPassword, bool $resent): void
