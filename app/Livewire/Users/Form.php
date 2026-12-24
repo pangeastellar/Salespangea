@@ -24,7 +24,12 @@ class Form extends Component
 
     public array $user = [];
 
-    public array $permissions = [];
+    /**
+     * Extra permission names granted beyond the user's role.
+     *
+     * @var list<string>
+     */
+    public array $extraPermissions = [];
 
     public ?string $statusMessage = null;
 
@@ -52,12 +57,9 @@ class Form extends Component
             'role' => $record?->roles->first()?->name ?? Roles::SALES_EXECUTIVE,
             'is_active' => $record->is_active ?? true,
         ];
-        $granted = $record ? $record->getAllPermissions()->pluck('name') : collect();
-        foreach (Permissions::modules() as $module => $actions) {
-            foreach ($actions as $action) {
-                $this->permissions[$module][$action] = $granted->contains($module.'.'.$action);
-            }
-        }
+        $this->extraPermissions = $record
+            ? $record->getDirectPermissions()->pluck('name')->values()->all()
+            : [];
     }
 
     public function save(UserAdminService $admins)
@@ -86,7 +88,7 @@ class Form extends Component
         $created = $this->userId === null;
         try {
             $admins->save(auth()->user(), array_merge($data, [
-                'permissions' => json_decode(json_encode($this->permissions), true) ?: [],
+                'permissions' => $this->extraPermissionNames(),
             ]), $record);
         } catch (ValidationException $exception) {
             throw ValidationException::withMessages(
@@ -98,6 +100,34 @@ class Form extends Component
         session()->flash('status', $created ? 'User saved. Login details were emailed.' : 'User saved.');
 
         return redirect()->route('users.index');
+    }
+
+    public function toggleExtraPermission(string $permission): void
+    {
+        if (! in_array($permission, Permissions::all(), true)) {
+            return;
+        }
+
+        if (in_array($permission, $this->extraPermissions, true)) {
+            $this->extraPermissions = array_values(array_diff($this->extraPermissions, [$permission]));
+
+            return;
+        }
+
+        $this->extraPermissions[] = $permission;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function extraPermissionNames(): array
+    {
+        return collect($this->extraPermissions)
+            ->filter(fn ($value) => is_string($value) && str_contains($value, '.'))
+            ->intersect(Permissions::all())
+            ->unique()
+            ->values()
+            ->all();
     }
 
     public function sendPasswordReset(UserAdminService $admins): void
@@ -165,6 +195,7 @@ class Form extends Component
             'units' => $actor->canAccessAllUnits() ? BusinessUnit::query()->orderBy('name')->get() : BusinessUnit::query()->whereKey($actor->business_unit_id)->get(),
             'managers' => $this->managerOptions($actor),
             'modules' => Permissions::modules(),
+            'rolePermissions' => Permissions::forRole((string) ($this->user['role'] ?? '')),
         ])->layout('components.layouts.app');
     }
 }

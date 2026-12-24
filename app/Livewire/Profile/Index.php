@@ -97,8 +97,11 @@ class Index extends Component
 
     public function render()
     {
+        $user = auth()->user()->fresh()->load('roles', 'permissions');
+
         return view('livewire.profile.index', [
-            'user' => auth()->user()->fresh(),
+            'user' => $user,
+            'extraPermissions' => $user->getDirectPermissions()->pluck('name')->sort()->values(),
         ])->layout('components.layouts.app');
     }
 }

@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\User;
 use App\Notifications\AccountCreated;
 use App\Notifications\PasswordResetLink;
+use App\Support\Permissions;
 use App\Support\Roles;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
@@ -170,10 +171,21 @@ class UserAdminService
         foreach ($permissions as $key => $value) {
             if (is_array($value)) {
                 foreach ($value as $action => $enabled) {
+                    if (is_string($enabled) && is_int($action) && str_contains($enabled, '.')) {
+                        $names->push($enabled);
+
+                        continue;
+                    }
                     if ($this->permissionEnabled($enabled)) {
                         $names->push($key.'.'.$action);
                     }
                 }
+
+                continue;
+            }
+
+            if (is_int($key) && is_string($value) && str_contains($value, '.')) {
+                $names->push($value);
 
                 continue;
             }
@@ -183,7 +195,7 @@ class UserAdminService
             }
         }
 
-        return $names->unique()->values();
+        return $names->intersect(Permissions::all())->unique()->values();
     }
 
     private function permissionEnabled(mixed $value): bool

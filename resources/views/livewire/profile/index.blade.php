@@ -33,6 +33,20 @@
         </div>
     </form>
 
+    <section class="rounded-2xl bg-white p-6 shadow-sm">
+        <h2 class="text-lg font-semibold">Extra permissions</h2>
+        <p class="mt-1 text-sm text-slate-500">These are granted in addition to your role and are available after you sign in.</p>
+        @if ($extraPermissions->isEmpty())
+            <p class="mt-3 text-sm text-slate-600">No extra permissions are assigned to this account.</p>
+        @else
+            <ul class="mt-3 flex flex-wrap gap-2">
+                @foreach ($extraPermissions as $permission)
+                    <li class="rounded-full bg-teal-50 px-3 py-1 text-xs font-medium text-teal-800">{{ $permission }}</li>
+                @endforeach
+            </ul>
+        @endif
+    </section>
+
     <form wire:submit="updatePassword" class="max-w-md space-y-4 rounded-2xl bg-white p-6 shadow-sm">
         <h2 class="text-lg font-semibold">Change password</h2>
         <p class="text-sm text-slate-500">Only you can change the password for this account.</p>

@@ -39,7 +39,8 @@ it('shows the logged-in user profile from the header route', function () {
         ->assertSee('My profile')
         ->assertSee('Priya')
         ->assertSee($user->email)
-        ->assertSee('Change password');
+        ->assertSee('Change password')
+        ->assertSee('Extra permissions');
 });
 
 it('lets a user update first name, last name, phone, and photo', function () {

@@ -10,27 +10,36 @@ class PropertyPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->canBrowseAgentsAndProperties() && $user->can('properties.view');
+        return $this->allowed($user, 'properties.view');
     }
 
     public function view(User $user, Property $property): bool
     {
-        return $user->canBrowseAgentsAndProperties() && $user->can('properties.view') && $this->visible($user, $property);
+        return $this->allowed($user, 'properties.view') && $this->visible($user, $property);
     }
 
     public function create(User $user): bool
     {
-        return $user->canBrowseAgentsAndProperties() && $user->can('properties.create');
+        return $this->allowed($user, 'properties.create');
     }
 
     public function update(User $user, Property $property): bool
     {
-        return $user->canBrowseAgentsAndProperties() && $user->can('properties.edit') && $this->visible($user, $property);
+        return $this->allowed($user, 'properties.edit') && $this->visible($user, $property);
     }
 
     public function delete(User $user, Property $property): bool
     {
         return $user->hasRole(Roles::SUPER_ADMIN) && $this->visible($user, $property);
+    }
+
+    private function allowed(User $user, string $permission): bool
+    {
+        if (! $user->can($permission)) {
+            return false;
+        }
+
+        return $user->canBrowseAgentsAndProperties() || $user->hasDirectPermission($permission);
     }
 
     private function visible(User $user, Property $property): bool

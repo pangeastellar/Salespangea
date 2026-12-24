@@ -104,16 +104,19 @@ it('lists only admins and sales managers in the manager dropdown', function () {
         ->assertDontSee('Neha Finance');
 });
 
-it('saves extra permissions and shows them on the next edit', function () {
+it('saves extra permissions and shows them after that user logs in', function () {
     $admin = emailFeatureUser(Roles::ADMIN, $this->pfl->id);
     $user = emailFeatureUser(Roles::SALES_EXECUTIVE, $this->pfl->id);
 
-    expect($user->can('leads.assign'))->toBeFalse();
+    expect($user->can('leads.assign'))->toBeFalse()
+        ->and($user->can('users.view'))->toBeFalse();
 
     Livewire::actingAs($admin)
         ->test(UserForm::class, ['record' => $user->id])
-        ->set('permissions.leads.assign', true)
-        ->set('permissions.users.view', true)
+        ->call('toggleExtraPermission', 'leads.assign')
+        ->call('toggleExtraPermission', 'users.view')
+        ->call('toggleExtraPermission', 'roles.view')
+        ->call('toggleExtraPermission', 'agents.view')
         ->call('save')
         ->assertHasNoErrors()
         ->assertRedirect(route('users.index'));
@@ -122,12 +125,40 @@ it('saves extra permissions and shows them on the next edit', function () {
     app(PermissionRegistrar::class)->forgetCachedPermissions();
     expect($user->can('leads.assign'))->toBeTrue()
         ->and($user->hasDirectPermission('leads.assign'))->toBeTrue()
-        ->and($user->can('users.view'))->toBeTrue();
+        ->and($user->can('users.view'))->toBeTrue()
+        ->and($user->can('roles.view'))->toBeTrue()
+        ->and($user->hasDirectPermission('agents.view'))->toBeTrue();
 
-    Livewire::actingAs($admin)
-        ->test(UserForm::class, ['record' => $user->id])
-        ->assertSet('permissions.leads.assign', true)
-        ->assertSet('permissions.users.view', true);
+    $editor = Livewire::actingAs($admin)->test(UserForm::class, ['record' => $user->id]);
+    expect($editor->get('extraPermissions'))->toEqualCanonicalizing([
+        'leads.assign',
+        'users.view',
+        'roles.view',
+        'agents.view',
+    ]);
+
+    $this->actingAs($user->fresh())
+        ->get(route('dashboard'))
+        ->assertOk()
+        ->assertSee('Users')
+        ->assertSee('Roles')
+        ->assertSee('Agent/Owner');
+
+    $this->actingAs($user->fresh())
+        ->get(route('users.index'))
+        ->assertOk()
+        ->assertSee('Users');
+
+    $this->actingAs($user->fresh())
+        ->get(route('agents.index'))
+        ->assertOk();
+
+    $this->actingAs($user->fresh())
+        ->get(route('profile.index'))
+        ->assertOk()
+        ->assertSee('users.view')
+        ->assertSee('roles.view')
+        ->assertSee('leads.assign');
 });
 
 it('does not email credentials when a user is edited', function () {

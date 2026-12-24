@@ -13,6 +13,7 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Laravel\Fortify\Contracts\LoginResponse;
 use Laravel\Fortify\Fortify;
+use Spatie\Permission\PermissionRegistrar;
 
 class FortifyServiceProvider extends ServiceProvider
 {
@@ -55,7 +56,9 @@ class FortifyServiceProvider extends ServiceProvider
             $user = User::query()->where('email', mb_strtolower((string) $request->input('email')))->first();
 
             if ($user && $user->is_active && Hash::check((string) $request->input('password'), $user->password)) {
-                return $user;
+                app(PermissionRegistrar::class)->forgetCachedPermissions();
+
+                return $user->fresh()->load('roles', 'permissions');
             }
 
             return null;

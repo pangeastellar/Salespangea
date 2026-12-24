@@ -11,23 +11,30 @@
         @unless ($userId)
             <p class="text-sm text-slate-600 md:col-span-2">A temporary password will be emailed to this user, with a link to change it. Users change their own password from their profile.</p>
         @endunless
-        <x-field label="Role" name="user.role"><select wire:model="user.role" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">@foreach ($roles as $role)<option value="{{ $role->name }}">{{ $role->name }}</option>@endforeach</select></x-field>
+        <x-field label="Role" name="user.role"><select wire:model.live="user.role" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">@foreach ($roles as $role)<option value="{{ $role->name }}">{{ $role->name }}</option>@endforeach</select></x-field>
         <x-field label="Business unit" name="user.business_unit_id"><select wire:model="user.business_unit_id" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"><option value="">None (cross-unit role)</option>@foreach ($units as $unit)<option value="{{ $unit->id }}">{{ $unit->name }}</option>@endforeach</select></x-field>
         <x-field label="Manager" name="user.manager_id"><select wire:model="user.manager_id" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"><option value="">None</option>@foreach ($managers as $manager)<option value="{{ $manager->id }}">{{ $manager->name }}</option>@endforeach</select></x-field>
         <label class="flex items-center gap-2 text-sm"><input type="checkbox" wire:model="user.is_active"> Active</label>
         <div class="md:col-span-2">
             <h2 class="font-semibold">Extra permissions</h2>
-            <p class="text-xs text-slate-500">These are granted directly to the user, in addition to the role.</p>
+            <p class="text-xs text-slate-500">Selected items are granted directly, on top of the role. They appear in the menu the next time this user signs in. Items marked “role” already come from the selected role; select them anyway when you need a direct grant (for example Agent/Owner for PFL executives).</p>
             <div class="mt-3 grid gap-4 md:grid-cols-2">
                 @foreach ($modules as $module => $actions)
                     <div>
                         <p class="text-sm font-medium capitalize">{{ $module }}</p>
                         <div class="mt-1 flex flex-wrap gap-2">
                             @foreach ($actions as $action)
-                                <label class="flex items-center gap-1 text-xs">
-                                    <input type="checkbox" wire:model="permissions.{{ $module }}.{{ $action }}">
+                                @php $permission = $module.'.'.$action; @endphp
+                                <button
+                                    type="button"
+                                    wire:click="toggleExtraPermission('{{ $permission }}')"
+                                    class="rounded-full border px-2 py-1 text-xs {{ in_array($permission, $extraPermissions, true) ? 'border-teal-700 bg-teal-700 text-white' : 'border-slate-300 bg-white text-slate-700' }}"
+                                >
                                     {{ $action }}
-                                </label>
+                                    @if (in_array($permission, $rolePermissions, true))
+                                        <span class="{{ in_array($permission, $extraPermissions, true) ? 'text-teal-100' : 'text-slate-400' }}">(role)</span>
+                                    @endif
+                                </button>
                             @endforeach
                         </div>
                     </div>
