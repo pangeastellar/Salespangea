@@ -43,4 +43,14 @@ final class Roles
     {
         return [self::SUPER_ADMIN, self::MANAGEMENT];
     }
+
+    /**
+     * Roles that can appear in the user Manager dropdown.
+     *
+     * @return list<string>
+     */
+    public static function selectableManagers(): array
+    {
+        return [self::ADMIN, self::SALES_MANAGER];
+    }
 }

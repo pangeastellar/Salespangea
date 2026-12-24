@@ -9,6 +9,7 @@ use App\Services\UserAdminService;
 use App\Support\Permissions;
 use App\Support\Roles;
 use Illuminate\Database\QueryException;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -40,9 +41,10 @@ class Form extends Component
         abort_unless($actor->can($record ? 'users.edit' : 'users.create'), 403);
 
         $this->userId = $record?->id;
+        [$firstName, $lastName] = $record ? $record->nameParts() : ['', ''];
         $this->user = [
-            'first_name' => $record->first_name ?? '',
-            'last_name' => $record->last_name ?? '',
+            'first_name' => $firstName,
+            'last_name' => $lastName,
             'email' => $record->email ?? '',
             'phone' => $record->phone ?? '',
             'business_unit_id' => $record->business_unit_id ?? $actor->business_unit_id,
@@ -123,6 +125,27 @@ class Form extends Component
         return redirect()->route('users.index');
     }
 
+    /**
+     * @return Collection<int, User>
+     */
+    private function managerOptions(User $actor)
+    {
+        $currentId = (int) ($this->user['manager_id'] ?? 0);
+
+        $managerIds = User::query()
+            ->where('is_active', true)
+            ->when($this->userId, fn ($query) => $query->whereKeyNot($this->userId))
+            ->when(! $actor->canAccessAllUnits(), fn ($query) => $query->where('business_unit_id', $actor->business_unit_id))
+            ->role(Roles::selectableManagers())
+            ->pluck('id');
+
+        if ($currentId && $currentId !== (int) $this->userId) {
+            $managerIds->push($currentId);
+        }
+
+        return User::query()->whereKey($managerIds->unique()->filter())->orderBy('name')->get();
+    }
+
     public function render()
     {
         $actor = auth()->user();
@@ -137,7 +160,7 @@ class Form extends Component
         return view('livewire.users.form', [
             'roles' => $roles,
             'units' => $actor->canAccessAllUnits() ? BusinessUnit::query()->orderBy('name')->get() : BusinessUnit::query()->whereKey($actor->business_unit_id)->get(),
-            'managers' => User::query()->where('is_active', true)->orderBy('name')->when(! $actor->canAccessAllUnits(), fn ($query) => $query->where('business_unit_id', $actor->business_unit_id))->get(),
+            'managers' => $this->managerOptions($actor),
             'modules' => Permissions::modules(),
         ])->layout('components.layouts.app');
     }

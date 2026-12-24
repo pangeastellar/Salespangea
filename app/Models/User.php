@@ -39,6 +39,23 @@ class User extends Authenticatable
         ];
     }
 
+    /**
+     * @return array{0: string, 1: string}
+     */
+    public function nameParts(): array
+    {
+        $first = trim((string) $this->first_name);
+        $last = trim((string) $this->last_name);
+
+        if ($first === '' && $last === '') {
+            $parts = preg_split('/\s+/', trim((string) $this->name), 2) ?: [];
+            $first = $parts[0] ?? '';
+            $last = $parts[1] ?? '';
+        }
+
+        return [$first, $last];
+    }
+
     public function avatarUrl(): ?string
     {
         if (blank($this->profile_photo_path)) {

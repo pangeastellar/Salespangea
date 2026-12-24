@@ -4,8 +4,8 @@
         <div class="mt-4 rounded-lg border border-teal-200 bg-teal-50 px-4 py-3 text-sm text-teal-900">{{ $statusMessage }}</div>
     @endif
     <form wire:submit="save" class="mt-4 grid gap-4 rounded-2xl bg-white p-6 shadow-sm md:grid-cols-2">
-        <x-field label="First name" name="user.first_name"><input wire:model="user.first_name" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></x-field>
-        <x-field label="Last name" name="user.last_name"><input wire:model="user.last_name" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></x-field>
+        <x-field label="First name" name="user.first_name"><input wire:model="user.first_name" value="{{ $user['first_name'] ?? '' }}" autocomplete="given-name" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></x-field>
+        <x-field label="Last name" name="user.last_name"><input wire:model="user.last_name" value="{{ $user['last_name'] ?? '' }}" autocomplete="family-name" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></x-field>
         <x-field label="Email" name="user.email"><input wire:model="user.email" type="email" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></x-field>
         <x-field label="Phone" name="user.phone"><input wire:model="user.phone" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></x-field>
         @unless ($userId)

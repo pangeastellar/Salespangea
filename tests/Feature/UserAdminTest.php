@@ -68,6 +68,41 @@ it('emails an auto-created password when an admin creates a user', function () {
         ->and(auth()->attempt(['email' => $user->email, 'password' => $plain]))->toBeTrue();
 });
 
+it('shows first and last name on the edit user form from the stored name', function () {
+    $admin = emailFeatureUser(Roles::ADMIN, $this->pfl->id);
+    $user = emailFeatureUser(Roles::SALES_EXECUTIVE, $this->pfl->id);
+    $user->forceFill([
+        'first_name' => null,
+        'last_name' => null,
+        'name' => 'Pat Kumar',
+    ])->save();
+
+    Livewire::actingAs($admin)
+        ->test(UserForm::class, ['record' => $user->id])
+        ->assertSet('user.first_name', 'Pat')
+        ->assertSet('user.last_name', 'Kumar')
+        ->assertSee('First name')
+        ->assertSee('Last name');
+});
+
+it('lists only admins and sales managers in the manager dropdown', function () {
+    $admin = emailFeatureUser(Roles::ADMIN, $this->pfl->id);
+    $manager = emailFeatureUser(Roles::SALES_MANAGER, $this->pfl->id);
+    $executive = emailFeatureUser(Roles::SALES_EXECUTIVE, $this->pfl->id);
+    $finance = emailFeatureUser(Roles::FINANCE_MANAGER, $this->pfl->id);
+    $admin->update(['first_name' => 'Asha', 'last_name' => 'Admin']);
+    $manager->update(['first_name' => 'Meera', 'last_name' => 'Manager']);
+    $executive->update(['first_name' => 'Ravi', 'last_name' => 'Executive']);
+    $finance->update(['first_name' => 'Neha', 'last_name' => 'Finance']);
+
+    Livewire::actingAs($admin)
+        ->test(UserForm::class)
+        ->assertSee('Meera Manager')
+        ->assertSee('Asha Admin')
+        ->assertDontSee('Ravi Executive')
+        ->assertDontSee('Neha Finance');
+});
+
 it('does not email credentials when a user is edited', function () {
     Notification::fake();
     $admin = emailFeatureUser(Roles::ADMIN, $this->pfl->id);
