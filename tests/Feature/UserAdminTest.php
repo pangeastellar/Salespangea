@@ -8,6 +8,7 @@ use App\Models\BusinessUnit;
 use App\Models\MailSetting;
 use App\Models\User;
 use App\Notifications\AccountCreated;
+use App\Notifications\PasswordResetLink;
 use App\Services\MailSettingService;
 use App\Services\UserAdminService;
 use App\Support\Roles;
@@ -15,6 +16,7 @@ use Database\Seeders\RoleAndPermissionSeeder;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Password;
 use Livewire\Livewire;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
@@ -81,44 +83,98 @@ it('does not email credentials when a user is edited', function () {
     expect($user->fresh()->name)->toBe('Updated Name');
 });
 
-it('lets an admin resend login details and rotates the password', function () {
+it('lets an admin send a password reset email without changing the password', function () {
     Notification::fake();
     $admin = emailFeatureUser(Roles::ADMIN, $this->pfl->id);
     $user = emailFeatureUser(Roles::SALES_EXECUTIVE, $this->pfl->id);
     $oldHash = $user->password;
 
     Livewire::actingAs($admin)
-        ->test(UserIndex::class)
-        ->call('resendCredentials', $user->id)
-        ->assertHasNoErrors();
+        ->test(UserForm::class, ['record' => $user->id])
+        ->call('sendPasswordReset')
+        ->assertHasNoErrors()
+        ->assertSee('Password reset email sent to '.$user->email.'.')
+        ->assertSee('Reset password');
 
-    $plain = null;
-    Notification::assertSentTo($user, AccountCreated::class, function (AccountCreated $notification) use (&$plain) {
-        $plain = $notification->password;
+    expect($user->fresh()->password)->toBe($oldHash);
 
-        return $notification->resent === true;
+    Notification::assertSentTo($user, PasswordResetLink::class, function (PasswordResetLink $notification) use ($user) {
+        $mail = $notification->toMail($user);
+
+        return $mail->subject === 'Reset your SalesPangea password'
+            && str_contains($notification->resetUrl, '/reset-password/')
+            && (int) config('auth.passwords.users.expire') === 30;
     });
-
-    expect($user->fresh()->password)->not->toBe($oldHash)
-        ->and(Hash::check($plain, $user->fresh()->password))->toBeTrue();
 });
 
-it('forbids a sales executive from resending login details', function () {
+it('lets an admin send a password reset email from the user list', function () {
+    Notification::fake();
+    $admin = emailFeatureUser(Roles::ADMIN, $this->pfl->id);
+    $user = emailFeatureUser(Roles::SALES_EXECUTIVE, $this->pfl->id);
+
+    Livewire::actingAs($admin)
+        ->test(UserIndex::class)
+        ->call('sendPasswordReset', $user->id)
+        ->assertHasNoErrors()
+        ->assertSee('Password reset email sent to '.$user->email.'.')
+        ->assertSeeHtml('hover:text-cyan-500');
+
+    Notification::assertSentTo($user, PasswordResetLink::class);
+});
+
+it('forbids a sales executive from sending a password reset email', function () {
     $executive = emailFeatureUser(Roles::SALES_EXECUTIVE, $this->pfl->id);
     $other = emailFeatureUser(Roles::SALES_EXECUTIVE, $this->pfl->id);
 
-    expect(fn () => app(UserAdminService::class)->resendCredentials($executive, $other))
+    expect(fn () => app(UserAdminService::class)->sendPasswordReset($executive, $other))
         ->toThrow(HttpException::class);
 });
 
-it('forbids an admin from resending login details for a super admin', function () {
+it('forbids an admin from sending a password reset email for a super admin', function () {
     $admin = emailFeatureUser(Roles::ADMIN, $this->pfl->id);
     $super = emailFeatureUser(Roles::SUPER_ADMIN, $this->pfl->id);
 
     Livewire::actingAs($admin)
         ->test(UserIndex::class)
-        ->call('resendCredentials', $super->id)
+        ->call('sendPasswordReset', $super->id)
         ->assertForbidden();
+});
+
+it('lets a user set a new password from the two-field reset page', function () {
+    $user = emailFeatureUser(Roles::SALES_EXECUTIVE, $this->pfl->id);
+    $token = Password::broker()->createToken($user);
+
+    $this->get(route('password.reset', ['token' => $token, 'email' => $user->email]))
+        ->assertOk()
+        ->assertSee('Choose a new password')
+        ->assertSee('Confirm password')
+        ->assertDontSee('>Email<', false);
+
+    $this->post(route('password.update'), [
+        'token' => $token,
+        'email' => $user->email,
+        'password' => 'NewResetPass1!',
+        'password_confirmation' => 'NewResetPass1!',
+    ])->assertRedirect();
+
+    expect(Hash::check('NewResetPass1!', $user->fresh()->password))->toBeTrue()
+        ->and(auth()->attempt(['email' => $user->email, 'password' => 'NewResetPass1!']))->toBeTrue();
+});
+
+it('prefills Brevo SMTP defaults on the email settings tab', function () {
+    $admin = emailFeatureUser(Roles::ADMIN, $this->pfl->id);
+
+    Livewire::actingAs($admin)
+        ->test(SettingsIndex::class)
+        ->set('tab', 'email')
+        ->assertSet('mail.host', 'smtp-relay.brevo.com')
+        ->assertSet('mail.port', '587')
+        ->assertSet('mail.encryption', 'tls')
+        ->assertSet('mail.from_address', 'noreply@pflcompany.com')
+        ->assertSet('mail.from_name', 'SalesPangea')
+        ->assertSee('Brevo SMTP')
+        ->assertSee('SMTP login')
+        ->assertSee('SMTP key');
 });
 
 it('lets super admin and admin save smtp settings without exposing the password', function () {
@@ -140,7 +196,7 @@ it('lets super admin and admin save smtp settings without exposing the password'
         ->assertHasNoErrors()
         ->assertSet('mail.password', '')
         ->assertSet('mailHasPassword', true)
-        ->assertSee('SMTP settings saved.');
+        ->assertSee('Brevo SMTP settings saved.');
 
     $setting = MailSetting::current();
     expect($setting)->not->toBeNull()
@@ -190,7 +246,12 @@ it('applies enabled smtp settings and restores the env mailer when disabled', fu
     $service = app(MailSettingService::class);
     $service->apply();
     expect(config('mail.default'))->toBe('smtp')
-        ->and(config('mail.mailers.smtp.host'))->toBe('smtp.example.com');
+        ->and(config('mail.mailers.smtp.host'))->toBe('smtp.example.com')
+        ->and(config('mail.mailers.smtp.scheme'))->toBe('smtp');
+
+    $setting->update(['encryption' => 'smtps', 'port' => 465]);
+    $service->apply();
+    expect(config('mail.mailers.smtp.scheme'))->toBe('smtps');
 
     $setting->update(['is_enabled' => false]);
     $service->apply();

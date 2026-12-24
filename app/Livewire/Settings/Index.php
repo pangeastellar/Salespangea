@@ -29,13 +29,13 @@ class Index extends Component
 
     public array $mail = [
         'is_enabled' => false,
-        'host' => '',
+        'host' => 'smtp-relay.brevo.com',
         'port' => '587',
         'encryption' => 'tls',
         'username' => '',
         'password' => '',
-        'from_address' => '',
-        'from_name' => '',
+        'from_address' => 'noreply@pflcompany.com',
+        'from_name' => 'SalesPangea',
     ];
 
     public bool $mailHasPassword = false;
@@ -62,19 +62,20 @@ class Index extends Component
             'mail.host' => 'required_if:mail.is_enabled,true|nullable|string|max:255',
             'mail.port' => 'required_if:mail.is_enabled,true|nullable|integer|min:1|max:65535',
             'mail.encryption' => 'nullable|in:tls,smtps',
-            'mail.username' => 'nullable|string|max:255',
+            'mail.username' => 'required_if:mail.is_enabled,true|nullable|string|max:255',
             'mail.password' => 'nullable|string|max:500',
             'mail.from_address' => 'required_if:mail.is_enabled,true|nullable|email|max:255',
             'mail.from_name' => 'nullable|string|max:255',
         ], [], [
             'mail.host' => 'host',
             'mail.port' => 'port',
+            'mail.username' => 'SMTP login',
             'mail.from_address' => 'from address',
         ]);
 
         $setting = MailSetting::current() ?? new MailSetting;
         if ($this->mail['is_enabled'] && blank($this->mail['password']) && blank($setting->password)) {
-            throw ValidationException::withMessages(['mail.password' => 'Enter the SMTP password.']);
+            throw ValidationException::withMessages(['mail.password' => 'Enter the Brevo SMTP key.']);
         }
 
         $setting->fill([
@@ -94,7 +95,7 @@ class Index extends Component
         $this->mail['password'] = '';
         $this->mailHasPassword = filled($setting->password);
         $mailSettings->apply();
-        $this->mailResult = 'SMTP settings saved.';
+        $this->mailResult = 'Brevo SMTP settings saved.';
     }
 
     public function sendTestEmail(MailSettingService $mailSettings): void
@@ -121,13 +122,13 @@ class Index extends Component
 
         $this->mail = [
             'is_enabled' => $setting->is_enabled,
-            'host' => $setting->host ?? '',
+            'host' => $setting->host ?: 'smtp-relay.brevo.com',
             'port' => (string) ($setting->port ?: '587'),
-            'encryption' => $setting->encryption ?? 'tls',
+            'encryption' => $setting->encryption ?: 'tls',
             'username' => $setting->username ?? '',
             'password' => '',
-            'from_address' => $setting->from_address ?? '',
-            'from_name' => $setting->from_name ?? '',
+            'from_address' => $setting->from_address ?: 'noreply@pflcompany.com',
+            'from_name' => $setting->from_name ?: 'SalesPangea',
         ];
         $this->mailHasPassword = filled($setting->password);
     }

@@ -17,16 +17,20 @@ class Index extends Component
 
     public string $search = '';
 
+    public ?string $statusMessage = null;
+
     public function deactivate(int $userId, UserAdminService $admins): void
     {
         $admins->deactivate(auth()->user(), User::query()->findOrFail($userId));
         session()->flash('status', 'User deactivated.');
     }
 
-    public function resendCredentials(int $userId, UserAdminService $admins): void
+    public function sendPasswordReset(int $userId, UserAdminService $admins): void
     {
-        $admins->resendCredentials(auth()->user(), User::query()->findOrFail($userId));
-        session()->flash('status', 'Login details were emailed.');
+        $user = User::query()->findOrFail($userId);
+        $admins->sendPasswordReset(auth()->user(), $user);
+        $this->statusMessage = 'Password reset email sent to '.$user->email.'.';
+        session()->flash('status', $this->statusMessage);
     }
 
     public function deleteEntry(int $id, UserAdminService $admins): void

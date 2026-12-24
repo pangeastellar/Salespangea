@@ -23,6 +23,8 @@ class Form extends Component
 
     public array $permissions = [];
 
+    public ?string $statusMessage = null;
+
     public function mount($record = null): void
     {
         $actor = auth()->user();
@@ -73,11 +75,12 @@ class Form extends Component
         return redirect()->route('users.index');
     }
 
-    public function resendCredentials(UserAdminService $admins): void
+    public function sendPasswordReset(UserAdminService $admins): void
     {
         $user = User::query()->findOrFail($this->userId);
-        $admins->resendCredentials(auth()->user(), $user);
-        session()->flash('status', 'Login details were emailed.');
+        $admins->sendPasswordReset(auth()->user(), $user);
+        $this->statusMessage = 'Password reset email sent to '.$user->email.'.';
+        session()->flash('status', $this->statusMessage);
     }
 
     public function deleteEntry(UserAdminService $admins)

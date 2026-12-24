@@ -11,14 +11,14 @@
 
     @if ($tab === 'email')
         <section class="mt-4 max-w-2xl rounded-2xl bg-white p-5 shadow-sm">
-            <h2 class="font-semibold">SMTP</h2>
-            <p class="mt-1 text-sm text-slate-500">Used for new-user login emails. The password is stored encrypted. Leave the password blank to keep the saved value.</p>
+            <h2 class="font-semibold">Brevo SMTP</h2>
+            <p class="mt-1 text-sm text-slate-500">Used for login and password-reset emails. The SMTP key is stored encrypted. Leave it blank to keep the saved value. The from address must be a sender verified in Brevo.</p>
             <form wire:submit="saveMail" class="mt-4 grid gap-3 md:grid-cols-2">
                 <label class="flex items-center gap-2 text-sm md:col-span-2">
-                    <input type="checkbox" wire:model="mail.is_enabled"> Enable SMTP (otherwise the server .env mailer is used)
+                    <input type="checkbox" wire:model="mail.is_enabled"> Enable Brevo SMTP
                 </label>
                 <x-field label="Host" name="mail.host" class="md:col-span-2">
-                    <input wire:model="mail.host" placeholder="smtp.example.com" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                    <input wire:model="mail.host" placeholder="smtp-relay.brevo.com" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
                 </x-field>
                 <x-field label="Port" name="mail.port">
                     <input wire:model="mail.port" type="number" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
@@ -30,10 +30,10 @@
                         <option value="">None</option>
                     </select>
                 </x-field>
-                <x-field label="Username" name="mail.username">
+                <x-field label="SMTP login" name="mail.username">
                     <input wire:model="mail.username" autocomplete="off" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
                 </x-field>
-                <x-field label="Password" name="mail.password">
+                <x-field label="SMTP key" name="mail.password">
                     <input wire:model="mail.password" type="password" autocomplete="new-password" placeholder="{{ $mailHasPassword ? 'Saved · leave blank to keep' : 'Required when enabled' }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
                 </x-field>
                 <x-field label="From address" name="mail.from_address">

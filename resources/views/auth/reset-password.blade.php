@@ -2,10 +2,11 @@
     <form method="POST" action="{{ route('password.update') }}" class="space-y-4">
         @csrf
         <input type="hidden" name="token" value="{{ $request->route('token') }}">
+        <input type="hidden" name="email" value="{{ old('email', $request->email) }}">
         <h2 class="text-xl font-semibold">Choose a new password</h2>
-        <x-field label="Email" name="email">
-            <input name="email" type="email" value="{{ old('email', $request->email) }}" required class="w-full rounded-lg border border-slate-300 px-3 py-2">
-        </x-field>
+        @if ($errors->any())
+            <div class="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{{ $errors->first() }}</div>
+        @endif
         <x-field label="Password" name="password">
             <input name="password" type="password" required class="w-full rounded-lg border border-slate-300 px-3 py-2">
         </x-field>

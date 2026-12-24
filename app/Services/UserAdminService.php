@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\User;
 use App\Notifications\AccountCreated;
+use App\Notifications\PasswordResetLink;
 use App\Support\Roles;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
@@ -78,13 +79,12 @@ class UserAdminService
         return $user;
     }
 
-    public function resendCredentials(User $actor, User $user): void
+    public function sendPasswordReset(User $actor, User $user): void
     {
         $this->assertCanManage($actor, $user, 'users.edit');
 
-        $plainPassword = Str::password(12);
-        $user->update(['password' => $plainPassword]);
-        $this->sendCredentials($user->refresh(), $plainPassword, true);
+        app(MailSettingService::class)->apply();
+        $user->notify(new PasswordResetLink);
     }
 
     public function deactivate(User $actor, User $user): void

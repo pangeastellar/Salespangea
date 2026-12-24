@@ -1,5 +1,8 @@
 <div>
     <h1 class="text-2xl font-semibold">{{ $userId ? 'Edit user' : 'New user' }}</h1>
+    @if ($statusMessage)
+        <div class="mt-4 rounded-lg border border-teal-200 bg-teal-50 px-4 py-3 text-sm text-teal-900">{{ $statusMessage }}</div>
+    @endif
     <form wire:submit="save" class="mt-4 grid gap-4 rounded-2xl bg-white p-6 shadow-sm md:grid-cols-2">
         <x-field label="Name" name="user.name"><input wire:model="user.name" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></x-field>
         <x-field label="Email" name="user.email"><input wire:model="user.email" type="email" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></x-field>
@@ -34,7 +37,7 @@
             <button class="rounded-lg bg-teal-700 px-4 py-2 text-sm font-semibold text-white">Save user</button>
             @if ($userId)
                 @can('users.edit')
-                    <button type="button" wire:click="resendCredentials" wire:confirm="This emails a new temporary password. The current password will stop working." class="rounded-lg border border-slate-300 px-4 py-2 text-sm">Email login details</button>
+                    <button type="button" wire:click="sendPasswordReset" class="rounded-lg border border-slate-300 px-4 py-2 text-sm hover:border-teal-600 hover:text-teal-700">Reset password</button>
                 @endcan
                 <x-delete-entry class="px-4 py-2" />
             @endif

@@ -36,12 +36,23 @@ class MailSettingService
             'mail.mailers.smtp.port' => (int) $setting->port,
             'mail.mailers.smtp.username' => $setting->username,
             'mail.mailers.smtp.password' => $setting->password,
-            'mail.mailers.smtp.scheme' => $setting->encryption ?: null,
+            'mail.mailers.smtp.scheme' => $this->scheme($setting->encryption),
             'mail.from.address' => $setting->from_address ?: (self::$fallback['mail.from.address'] ?? config('mail.from.address')),
             'mail.from.name' => $setting->from_name ?: (self::$fallback['mail.from.name'] ?? config('mail.from.name')),
         ]);
 
         Mail::purge('smtp');
+    }
+
+    /**
+     * Laravel's SMTP mailer only accepts smtp (STARTTLS, port 587) or smtps (implicit TLS, port 465).
+     */
+    private function scheme(?string $encryption): string
+    {
+        return match ($encryption) {
+            'smtps', 'ssl' => 'smtps',
+            default => 'smtp',
+        };
     }
 
     private function rememberFallback(): void
