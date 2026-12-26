@@ -12,6 +12,8 @@ class Matrix extends Component
 {
     public array $matrix = [];
 
+    public ?string $statusMessage = null;
+
     public function mount(): void
     {
         abort_unless(auth()->user()->can('roles.view'), 403);
@@ -45,7 +47,8 @@ class Matrix extends Component
             $role->syncPermissions($names);
         }
         app(PermissionRegistrar::class)->forgetCachedPermissions();
-        session()->flash('status', 'Role permissions updated.');
+        $this->statusMessage = 'Role permissions saved successfully.';
+        session()->flash('status', $this->statusMessage);
     }
 
     public function render()

@@ -3,6 +3,9 @@
         <h1 class="text-2xl font-semibold">Roles and permissions</h1>
         @if ($editable)<button wire:click="save" class="rounded-lg bg-teal-700 px-4 py-2 text-sm font-semibold text-white">Save permissions</button>@endif
     </div>
+    @if ($statusMessage)
+        <div class="mt-4 rounded-lg border border-teal-200 bg-teal-50 px-4 py-3 text-sm text-teal-900">{{ $statusMessage }}</div>
+    @endif
     <div class="mt-4 space-y-6">
         @foreach ($roles as $role)
             <section class="rounded-2xl bg-white p-5 shadow-sm">
