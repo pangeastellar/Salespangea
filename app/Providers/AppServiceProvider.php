@@ -33,6 +33,8 @@ class AppServiceProvider extends ServiceProvider
             return null;
         });
 
+        Gate::define('access-meta', fn (User $user) => $user->canAccessMeta());
+
         app(MailSettingService::class)->apply();
     }
 }

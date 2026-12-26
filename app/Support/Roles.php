@@ -18,6 +18,8 @@ final class Roles
 
     public const MANAGEMENT = 'Management';
 
+    public const MARKETING = 'Marketing';
+
     /**
      * @return list<string>
      */
@@ -31,6 +33,7 @@ final class Roles
             self::FINANCE_MANAGER,
             self::FINANCE_EXECUTIVE,
             self::MANAGEMENT,
+            self::MARKETING,
         ];
     }
 

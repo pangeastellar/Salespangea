@@ -79,7 +79,7 @@
             <nav class="app-nav space-y-1 px-3 pb-6 text-sm">
                 @php
                     $links = [
-                        ['dashboard', 'Dashboard', 'pipeline.view', 'dashboard'],
+                        ['dashboard', 'Dashboard', 'dashboard', 'dashboard'],
                         ['leads.index', 'Leads', 'leads.view', 'leads'],
                         ['accounts.index', 'Accounts', 'accounts.view', 'accounts'],
                         ['agents.index', 'Agent/Owner', 'agents.view', 'agents'],
@@ -95,9 +95,11 @@
                 @foreach ($links as [$route, $label, $permission, $icon])
                     @php
                         $navAllowed = match ($permission) {
+                            'dashboard' => auth()->user()->can('pipeline.view') || auth()->user()->can('leads.view') || auth()->user()->can('accounts.view'),
                             'agents.view' => auth()->user()->can('viewAny', \App\Models\Agent::class),
                             'properties.view' => auth()->user()->can('viewAny', \App\Models\Property::class),
                             'settings.manage' => auth()->user()->can('settings.manage') || auth()->user()->can('settings.mail'),
+                            'meta.manage' => auth()->user()->canAccessMeta(),
                             default => auth()->user()->can($permission),
                         };
                     @endphp

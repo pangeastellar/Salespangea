@@ -80,6 +80,14 @@ class User extends Authenticatable
         return $this->hasRole(Roles::SUPER_ADMIN) || $this->can('business-units.access-all');
     }
 
+    public function canAccessMeta(): bool
+    {
+        return $this->can('meta.view')
+            || $this->can('meta.create')
+            || $this->can('meta.edit')
+            || $this->can('meta.manage');
+    }
+
     public function seesOnlyOwnedRecords(): bool
     {
         return $this->hasRole(Roles::SALES_EXECUTIVE)

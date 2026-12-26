@@ -50,9 +50,13 @@
                             <p class="text-xs text-slate-500">Webhook verify token: <span class="font-mono">{{ $form['verify_token'] }}</span></p>
                         @endif
                         <div class="flex flex-wrap gap-2">
-                            <button class="rounded-lg bg-slate-900 px-3 py-2 text-sm text-white">Save</button>
-                            <button type="button" wire:click="testConnection({{ $unit->id }})" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">Test connection</button>
-                            <button type="button" wire:click="syncNow({{ $unit->id }})" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">Sync now</button>
+                            @canany(['meta.create', 'meta.edit', 'meta.manage'])
+                                <button class="rounded-lg bg-slate-900 px-3 py-2 text-sm text-white">Save</button>
+                            @endcanany
+                            @canany(['meta.edit', 'meta.manage'])
+                                <button type="button" wire:click="testConnection({{ $unit->id }})" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">Test connection</button>
+                                <button type="button" wire:click="syncNow({{ $unit->id }})" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">Sync now</button>
+                            @endcanany
                         </div>
                     </form>
                     @if (! empty($results[$unit->id]))
@@ -99,7 +103,9 @@
                             @if ($review->mobileLead) <a class="text-teal-800 underline" href="{{ route('leads.edit', $review->mobileLead) }}">Mobile {{ $review->mobileLead->reference }}</a> @endif
                         </p>
                     </div>
-                    <button wire:click="resolveReview({{ $review->id }})" class="text-xs">Mark reviewed</button>
+                    @canany(['meta.edit', 'meta.manage'])
+                        <button wire:click="resolveReview({{ $review->id }})" class="text-xs">Mark reviewed</button>
+                    @endcanany
                 </li>
             @empty
                 <li class="text-slate-500">Nothing waiting.</li>

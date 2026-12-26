@@ -9,6 +9,7 @@ use App\Models\MetaLeadReview;
 use App\Models\User;
 use App\Services\Meta\MetaAccessTester;
 use App\Services\Meta\MetaLeadImporter;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Livewire\Component;
@@ -22,9 +23,9 @@ class Meta extends Component
 
     public function mount(): void
     {
-        abort_unless(auth()->user()->can('meta.manage'), 403);
+        abort_unless(auth()->user()->canAccessMeta(), 403);
 
-        foreach (BusinessUnit::query()->where('is_active', true)->orderBy('name')->get() as $unit) {
+        foreach ($this->visibleUnits() as $unit) {
             $connection = MetaConnection::query()->firstWhere('business_unit_id', $unit->id);
             $this->forms[$unit->id] = [
                 'app_id' => $connection?->app_id ?? '',
@@ -44,7 +45,7 @@ class Meta extends Component
 
     public function save(int $unitId): void
     {
-        abort_unless(auth()->user()->can('meta.manage'), 403);
+        $this->assertCanSave($unitId);
         $this->validate([
             "forms.$unitId.app_id" => 'required|string|max:100',
             "forms.$unitId.graph_version" => 'required|string|max:20',
@@ -107,7 +108,7 @@ class Meta extends Component
 
     public function testConnection(int $unitId, MetaAccessTester $tester): void
     {
-        abort_unless(auth()->user()->can('meta.manage'), 403);
+        $this->assertCanEditUnit($unitId);
         $connection = MetaConnection::query()->where('business_unit_id', $unitId)->firstOrFail();
 
         try {
@@ -122,7 +123,7 @@ class Meta extends Component
 
     public function syncNow(int $unitId, MetaLeadImporter $importer): void
     {
-        abort_unless(auth()->user()->can('meta.manage'), 403);
+        $this->assertCanEditUnit($unitId);
         $connection = MetaConnection::query()->where('business_unit_id', $unitId)->firstOrFail();
 
         try {
@@ -135,10 +136,51 @@ class Meta extends Component
 
     public function resolveReview(int $reviewId): void
     {
-        abort_unless(auth()->user()->can('meta.manage'), 403);
+        abort_unless(auth()->user()->can('meta.edit') || auth()->user()->can('meta.manage'), 403);
         $review = MetaLeadReview::query()->findOrFail($reviewId);
         abort_unless(auth()->user()->canAccessAllUnits() || (int) $review->business_unit_id === (int) auth()->user()->business_unit_id, 403);
         $review->update(['resolved_at' => now()]);
+    }
+
+    private function assertCanSave(int $unitId): void
+    {
+        $user = auth()->user();
+        abort_unless($user->canAccessMeta(), 403);
+        abort_unless($this->canSeeUnit($unitId), 403);
+
+        $exists = MetaConnection::query()->where('business_unit_id', $unitId)->exists();
+        if ($exists) {
+            abort_unless($user->can('meta.edit') || $user->can('meta.manage'), 403);
+
+            return;
+        }
+
+        abort_unless($user->can('meta.create') || $user->can('meta.manage'), 403);
+    }
+
+    private function assertCanEditUnit(int $unitId): void
+    {
+        abort_unless(auth()->user()->can('meta.edit') || auth()->user()->can('meta.manage'), 403);
+        abort_unless($this->canSeeUnit($unitId), 403);
+    }
+
+    private function canSeeUnit(int $unitId): bool
+    {
+        return $this->visibleUnits()->contains(fn (BusinessUnit $unit) => (int) $unit->id === $unitId);
+    }
+
+    /**
+     * @return Collection<int, BusinessUnit>
+     */
+    private function visibleUnits()
+    {
+        $user = auth()->user();
+
+        return BusinessUnit::query()
+            ->where('is_active', true)
+            ->when(! $user->canAccessAllUnits(), fn ($query) => $query->whereKey($user->business_unit_id))
+            ->orderBy('name')
+            ->get();
     }
 
     public function render()
@@ -146,7 +188,7 @@ class Meta extends Component
         $user = auth()->user();
 
         return view('livewire.settings.meta', [
-            'units' => BusinessUnit::query()->where('is_active', true)->orderBy('name')->get(),
+            'units' => $this->visibleUnits(),
             'owners' => User::query()->where('is_active', true)->orderBy('name')->get(),
             'connections' => MetaConnection::query()->get()->keyBy('business_unit_id'),
             'campaigns' => MetaCampaign::query()

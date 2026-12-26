@@ -32,6 +32,7 @@ class DemoDataSeeder extends Seeder
             'exec.pangea@salespangea.test' => ['Pangea Sales Executive', Roles::SALES_EXECUTIVE, $pangea->id],
             'finance.manager.pfl@salespangea.test' => ['PFL Finance Manager', Roles::FINANCE_MANAGER, $pfl->id],
             'finance.exec.pfl@salespangea.test' => ['PFL Finance Executive', Roles::FINANCE_EXECUTIVE, $pfl->id],
+            'marketing.pfl@salespangea.test' => ['PFL Marketing', Roles::MARKETING, $pfl->id],
         ];
 
         $created = [];

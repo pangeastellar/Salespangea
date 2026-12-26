@@ -102,5 +102,5 @@ Route::middleware(['auth', 'active'])->group(function () {
 
     Route::get('/roles', Matrix::class)->middleware('can:roles.view')->name('roles.index');
     Route::get('/settings', SettingsIndex::class)->name('settings.index');
-    Route::get('/settings/meta', MetaSettings::class)->middleware('can:meta.manage')->name('settings.meta');
+    Route::get('/settings/meta', MetaSettings::class)->middleware('can:access-meta')->name('settings.meta');
 });
