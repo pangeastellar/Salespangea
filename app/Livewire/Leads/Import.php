@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Services\LeadCsvImporter;
 use Livewire\Component;
 use Livewire\WithFileUploads;
+use RuntimeException;
 
 class Import extends Component
 {
@@ -45,7 +46,9 @@ class Import extends Component
         $this->validate([
             'file' => 'required|file|max:10240',
             'businessUnitId' => 'required|integer|exists:business_units,id',
-            'ownerId' => 'required|integer|exists:users,id',
+            'ownerId' => $actor->seesOnlyOwnedRecords()
+                ? 'required|integer|exists:users,id'
+                : 'nullable|integer|exists:users,id',
         ]);
 
         $extension = strtolower((string) $this->file->getClientOriginalExtension());
@@ -55,14 +58,26 @@ class Import extends Component
             return null;
         }
 
-        $owner = User::query()->whereKey($this->ownerId)->where('is_active', true)->first();
-        if (! $owner || ($owner->business_unit_id && (int) $owner->business_unit_id !== (int) $this->businessUnitId && ! $actor->seesOnlyOwnedRecords())) {
-            $this->addError('ownerId', 'Choose an owner in this business unit.');
+        $ownerId = $this->ownerId !== '' ? (int) $this->ownerId : null;
+        if ($actor->seesOnlyOwnedRecords()) {
+            $ownerId = $actor->id;
+        }
+        if ($ownerId) {
+            $owner = User::query()->whereKey($ownerId)->where('is_active', true)->first();
+            if (! $owner || ($owner->business_unit_id && (int) $owner->business_unit_id !== (int) $this->businessUnitId && ! $actor->seesOnlyOwnedRecords())) {
+                $this->addError('ownerId', 'Choose an owner in this business unit.');
+
+                return null;
+            }
+        }
+
+        try {
+            $this->result = $importer->import($actor, $this->file->getRealPath(), (int) $this->businessUnitId, $ownerId);
+        } catch (RuntimeException $exception) {
+            $this->addError('ownerId', $exception->getMessage());
 
             return null;
         }
-
-        $this->result = $importer->import($actor, $this->file->getRealPath(), (int) $this->businessUnitId, (int) $this->ownerId);
         $this->reset('file');
     }
 

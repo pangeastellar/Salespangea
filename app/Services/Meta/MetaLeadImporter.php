@@ -15,12 +15,16 @@ use App\Models\MetaSyncLog;
 use App\Models\User;
 use App\Notifications\RepeatMetaEnquiry;
 use App\Services\DuplicateLeadDetector;
+use App\Services\LeadRoundRobinService;
 use App\Support\Normalizer;
 use RuntimeException;
 
 class MetaLeadImporter
 {
-    public function __construct(private DuplicateLeadDetector $duplicates) {}
+    public function __construct(
+        private DuplicateLeadDetector $duplicates,
+        private LeadRoundRobinService $roundRobin,
+    ) {}
 
     /**
      * @return array{campaigns_seen: int, leads_created: int, repeats_attached: int, reviews_opened: int}
@@ -335,11 +339,16 @@ class MetaLeadImporter
             $flag = $this->nameFlag($connection->businessUnit, $campaignName);
         }
 
+        $ownerId = $this->roundRobin->nextOwnerId(
+            (int) $connection->business_unit_id,
+            $connection->default_owner_id ? (int) $connection->default_owner_id : null,
+        );
+
         return Lead::query()->create([
             'business_unit_id' => $connection->business_unit_id,
-            'owner_id' => $connection->default_owner_id,
-            'created_by' => $connection->default_owner_id,
-            'updated_by' => $connection->default_owner_id,
+            'owner_id' => $ownerId,
+            'created_by' => $ownerId,
+            'updated_by' => $ownerId,
             'first_name' => $first !== null && $first !== '' ? $first : 'Meta lead',
             'last_name' => $last,
             'email' => $email,

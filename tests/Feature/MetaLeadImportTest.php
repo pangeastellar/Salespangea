@@ -4,9 +4,11 @@ use App\Livewire\Settings\Meta as MetaSettings;
 use App\Models\Activity;
 use App\Models\BusinessUnit;
 use App\Models\Lead;
+use App\Models\LeadStage;
 use App\Models\MetaCampaign;
 use App\Models\MetaConnection;
 use App\Models\MetaLeadReview;
+use App\Models\User;
 use App\Services\Meta\MetaLeadImporter;
 use App\Support\Roles;
 use Database\Seeders\CatalogSeeder;
@@ -289,3 +291,152 @@ it('answers the webhook challenge only for a stored verify token', function () {
     $this->get('/webhooks/meta?hub.mode=subscribe&hub.verify_token=wrong&hub.challenge=12345')
         ->assertForbidden();
 });
+
+it('rotates new Meta leads among active Sales Executives in the same unit', function () {
+    $pflA = crmUser(Roles::SALES_EXECUTIVE, $this->pfl->id);
+    $inactive = crmUser(Roles::SALES_EXECUTIVE, $this->pfl->id);
+    $inactive->update(['is_active' => false]);
+    $pflB = crmUser(Roles::SALES_EXECUTIVE, $this->pfl->id);
+    $pangeaExec = crmUser(Roles::SALES_EXECUTIVE, $this->pangea->id);
+
+    $pflConnection = metaConnection($this->pfl->id, $pflA->id);
+    $pangeaConnection = metaConnection($this->pangea->id, $pangeaExec->id, [
+        'page_id' => 'page-pangea',
+        'ad_account_id' => 'act_200',
+    ]);
+
+    fakeMeta([
+        'act_100/campaigns' => ['body' => ['data' => [
+            ['id' => 'camp-pfl-rr', 'name' => 'PFL RR', 'effective_status' => 'ACTIVE'],
+        ]]],
+        'camp-pfl-rr/ads' => ['body' => ['data' => [[
+            'id' => 'ad-pfl-rr',
+            'name' => 'Ad',
+            'adset' => ['id' => 'set-pfl-rr', 'name' => 'PFL Facebook Leads'],
+        ]]]],
+        'ad-pfl-rr/leads' => ['body' => ['data' => [
+            roundRobinGraphLead('lg-rr-1', 'One Pfl', 'one.rr@example.com', '9845000001'),
+            roundRobinGraphLead('lg-rr-2', 'Two Pfl', 'two.rr@example.com', '9845000002'),
+            roundRobinGraphLead('lg-rr-3', 'Three Pfl', 'three.rr@example.com', '9845000003'),
+        ]]],
+        'act_200/campaigns' => ['body' => ['data' => [
+            ['id' => 'camp-pangea-rr', 'name' => 'Pangea RR', 'effective_status' => 'ACTIVE'],
+        ]]],
+        'camp-pangea-rr/ads' => ['body' => ['data' => [[
+            'id' => 'ad-pangea-rr',
+            'name' => 'Ad',
+            'adset' => ['id' => 'set-pangea-rr', 'name' => 'Pangea Facebook Leads'],
+        ]]]],
+        'ad-pangea-rr/leads' => ['body' => ['data' => [
+            roundRobinGraphLead('lg-rr-pangea', 'Pangea Lead', 'pangea.rr@example.com', '9845000099'),
+        ]]],
+        'page-pangea' => ['body' => ['id' => 'page-pangea', 'name' => 'Pangea Page', 'access_token' => 'page-token-abc']],
+    ]);
+
+    app(MetaLeadImporter::class)->sync($pflConnection);
+    app(MetaLeadImporter::class)->sync($pangeaConnection);
+
+    expect(Lead::withoutGlobalScopes()->where('external_id', 'lg-rr-1')->value('owner_id'))->toBe($pflA->id)
+        ->and(Lead::withoutGlobalScopes()->where('external_id', 'lg-rr-2')->value('owner_id'))->toBe($pflB->id)
+        ->and(Lead::withoutGlobalScopes()->where('external_id', 'lg-rr-3')->value('owner_id'))->toBe($pflA->id)
+        ->and(Lead::withoutGlobalScopes()->where('external_id', 'lg-rr-pangea')->value('owner_id'))->toBe($pangeaExec->id)
+        ->and(Lead::withoutGlobalScopes()->where('owner_id', $inactive->id)->exists())->toBeFalse();
+});
+
+it('does not reassign the owner when a Meta enquiry repeats', function () {
+    $firstOwner = crmUser(Roles::SALES_EXECUTIVE, $this->pfl->id);
+    $secondOwner = crmUser(Roles::SALES_EXECUTIVE, $this->pfl->id);
+    $connection = metaConnection($this->pfl->id, $firstOwner->id);
+
+    fakeMeta([
+        'act_100/campaigns' => ['body' => ['data' => [
+            ['id' => 'camp-repeat-rr', 'name' => 'PFL Repeat RR', 'effective_status' => 'ACTIVE'],
+        ]]],
+        'camp-repeat-rr/ads' => ['body' => ['data' => [[
+            'id' => 'ad-repeat-rr',
+            'name' => 'Repeat ad',
+            'adset' => ['id' => 'set-repeat-rr', 'name' => 'PFL Facebook Leads'],
+        ]]]],
+        'ad-repeat-rr/leads' => ['body' => ['data' => [
+            roundRobinGraphLead('lg-keep-owner', 'Asha Rao', 'asha.keep@example.com', '9000001111'),
+            roundRobinGraphLead('lg-keep-owner-2', 'Asha Again', 'asha.keep@example.com', '9000001111'),
+            roundRobinGraphLead('lg-next-new', 'New Person', 'new.keep@example.com', '9000002222'),
+        ]]],
+    ]);
+
+    $counts = app(MetaLeadImporter::class)->sync($connection);
+
+    $lead = Lead::withoutGlobalScopes()->where('external_id', 'lg-keep-owner')->first();
+
+    expect($counts['leads_created'])->toBe(2)
+        ->and($counts['repeats_attached'])->toBe(1)
+        ->and($lead->owner_id)->toBe($firstOwner->id)
+        ->and(Lead::withoutGlobalScopes()->where('external_id', 'lg-keep-owner-2')->exists())->toBeFalse()
+        ->and(Lead::withoutGlobalScopes()->where('email', 'asha.keep@example.com')->count())->toBe(1)
+        ->and(Lead::withoutGlobalScopes()->where('external_id', 'lg-next-new')->value('owner_id'))->toBe($secondOwner->id);
+});
+
+it('falls back to the Meta default owner when the unit has no Sales Executive', function () {
+    $manager = crmUser(Roles::SALES_MANAGER, $this->pfl->id);
+    $connection = metaConnection($this->pfl->id, $manager->id);
+
+    fakeMeta([
+        'act_100/campaigns' => ['body' => ['data' => [
+            ['id' => 'camp-fallback', 'name' => 'PFL Fallback', 'effective_status' => 'ACTIVE'],
+        ]]],
+        'camp-fallback/ads' => ['body' => ['data' => [[
+            'id' => 'ad-fallback',
+            'name' => 'Ad',
+            'adset' => ['id' => 'set-fallback', 'name' => 'PFL Facebook Leads'],
+        ]]]],
+        'ad-fallback/leads' => ['body' => ['data' => [
+            roundRobinGraphLead('lg-fallback', 'Fallback Lead', 'fallback.rr@example.com', '9845000888'),
+        ]]],
+    ]);
+
+    app(MetaLeadImporter::class)->sync($connection);
+
+    expect(Lead::withoutGlobalScopes()->where('external_id', 'lg-fallback')->value('owner_id'))->toBe($manager->id);
+});
+
+function roundRobinGraphLead(string $id, string $name, string $email, string $phone): array
+{
+    return [
+        'id' => $id,
+        'adset_name' => 'PFL Facebook Leads',
+        'field_data' => [
+            ['name' => 'full_name', 'values' => [$name]],
+            ['name' => 'email', 'values' => [$email]],
+            ['name' => 'phone_number', 'values' => [$phone]],
+        ],
+    ];
+}
+
+if (! function_exists('crmUser')) {
+    function crmUser(string $role, ?int $unitId = null): User
+    {
+        $user = User::factory()->create([
+            'business_unit_id' => $unitId,
+            'is_active' => true,
+        ]);
+        $user->assignRole($role);
+
+        return $user;
+    }
+}
+
+if (! function_exists('makeLead')) {
+    function makeLead(int $unitId, int $ownerId, array $extra = []): Lead
+    {
+        return Lead::query()->create(array_merge([
+            'business_unit_id' => $unitId,
+            'owner_id' => $ownerId,
+            'first_name' => 'Test',
+            'last_name' => 'Lead',
+            'email' => fake()->unique()->safeEmail(),
+            'mobile' => fake()->numerify('9#########'),
+            'lead_stage_id' => LeadStage::query()->where('slug', 'new')->value('id'),
+            'priority' => 'medium',
+        ], $extra));
+    }
+}

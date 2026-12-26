@@ -33,29 +33,33 @@ beforeEach(function () {
     $this->pangea = BusinessUnit::query()->create(['name' => 'Pangea', 'code' => 'PANGEA', 'is_active' => true]);
 });
 
-function crmUser(string $role, ?int $unitId = null): User
-{
-    $user = User::factory()->create([
-        'business_unit_id' => $unitId,
-        'is_active' => true,
-    ]);
-    $user->assignRole($role);
+if (! function_exists('crmUser')) {
+    function crmUser(string $role, ?int $unitId = null): User
+    {
+        $user = User::factory()->create([
+            'business_unit_id' => $unitId,
+            'is_active' => true,
+        ]);
+        $user->assignRole($role);
 
-    return $user;
+        return $user;
+    }
 }
 
-function makeLead(int $unitId, int $ownerId, array $extra = []): Lead
-{
-    return Lead::query()->create(array_merge([
-        'business_unit_id' => $unitId,
-        'owner_id' => $ownerId,
-        'first_name' => 'Test',
-        'last_name' => 'Lead',
-        'email' => fake()->unique()->safeEmail(),
-        'mobile' => fake()->numerify('9#########'),
-        'lead_stage_id' => LeadStage::query()->where('slug', 'new')->value('id'),
-        'priority' => 'medium',
-    ], $extra));
+if (! function_exists('makeLead')) {
+    function makeLead(int $unitId, int $ownerId, array $extra = []): Lead
+    {
+        return Lead::query()->create(array_merge([
+            'business_unit_id' => $unitId,
+            'owner_id' => $ownerId,
+            'first_name' => 'Test',
+            'last_name' => 'Lead',
+            'email' => fake()->unique()->safeEmail(),
+            'mobile' => fake()->numerify('9#########'),
+            'lead_stage_id' => LeadStage::query()->where('slug', 'new')->value('id'),
+            'priority' => 'medium',
+        ], $extra));
+    }
 }
 
 it('hides the other business unit from direct requests', function () {

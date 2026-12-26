@@ -15,7 +15,10 @@ use RuntimeException;
 
 class LeadCsvImporter
 {
-    public function __construct(private DuplicateLeadDetector $duplicates) {}
+    public function __construct(
+        private DuplicateLeadDetector $duplicates,
+        private LeadRoundRobinService $roundRobin,
+    ) {}
 
     /**
      * @return list<list<string>>
@@ -60,7 +63,7 @@ class LeadCsvImporter
     /**
      * @return array{created: int, updated: int, duplicates: int, skipped: list<array{row: int, reason: string}>}
      */
-    public function import(User $actor, string $path, int $businessUnitId, int $ownerId): array
+    public function import(User $actor, string $path, int $businessUnitId, ?int $ownerId = null): array
     {
         if (! $actor->can('leads.create')) {
             throw new RuntimeException('You cannot import leads.');
@@ -74,11 +77,13 @@ class LeadCsvImporter
             $ownerId = $actor->id;
         }
 
-        $owner = User::query()->whereKey($ownerId)->where('is_active', true)->first();
-        if (! $owner) {
+        $fallback = $ownerId
+            ? User::query()->whereKey($ownerId)->where('is_active', true)->first()
+            : null;
+        if ($actor->seesOnlyOwnedRecords() && ! $fallback) {
             throw new RuntimeException('Choose an active owner in this business unit.');
         }
-        if ($owner->business_unit_id && ! $actor->canAccessAllUnits() && (int) $owner->business_unit_id !== $businessUnitId) {
+        if ($fallback?->business_unit_id && ! $actor->canAccessAllUnits() && (int) $fallback->business_unit_id !== $businessUnitId) {
             throw new RuntimeException('Choose an active owner in this business unit.');
         }
 
@@ -98,7 +103,7 @@ class LeadCsvImporter
                 $row['values'],
                 $row['number'],
                 $businessUnitId,
-                $owner,
+                $fallback,
                 (int) $stageId,
                 $sources,
                 $units,
@@ -118,6 +123,24 @@ class LeadCsvImporter
         return $result;
     }
 
+    private function ownerIdForRow(User $actor, ?Lead $match, int $rowUnitId, ?User $fallback): int
+    {
+        if ($actor->seesOnlyOwnedRecords()) {
+            return $actor->id;
+        }
+
+        if ($match?->owner_id) {
+            return (int) $match->owner_id;
+        }
+
+        $fallbackId = null;
+        if ($fallback && (! $fallback->business_unit_id || (int) $fallback->business_unit_id === $rowUnitId)) {
+            $fallbackId = $fallback->id;
+        }
+
+        return $this->roundRobin->nextOwnerId($rowUnitId, $fallbackId);
+    }
+
     /**
      * @param  array<string, string>  $values
      * @param  Collection<int, LeadSource>  $sources
@@ -129,7 +152,7 @@ class LeadCsvImporter
         array $values,
         int $number,
         int $businessUnitId,
-        User $owner,
+        ?User $fallback,
         int $stageId,
         Collection $sources,
         Collection $units,
@@ -159,7 +182,7 @@ class LeadCsvImporter
         if (! $actor->canAccessAllUnits() && (int) $rowUnitId !== (int) $actor->business_unit_id) {
             return ['status' => 'skipped', 'reason' => 'You cannot import leads into that business unit.', 'duplicate' => false];
         }
-        if ($owner->business_unit_id && (int) $owner->business_unit_id !== (int) $rowUnitId) {
+        if ($actor->seesOnlyOwnedRecords() && $fallback && $fallback->business_unit_id && (int) $fallback->business_unit_id !== (int) $rowUnitId) {
             return ['status' => 'skipped', 'reason' => 'Choose an owner in this business unit.', 'duplicate' => false];
         }
 
@@ -193,9 +216,15 @@ class LeadCsvImporter
 
         $duplicate = $this->duplicates->find($rowUnitId, $email, $mobile, $match?->id);
 
+        try {
+            $ownerId = $this->ownerIdForRow($actor, $match, $rowUnitId, $fallback);
+        } catch (RuntimeException $exception) {
+            return ['status' => 'skipped', 'reason' => $exception->getMessage(), 'duplicate' => false];
+        }
+
         $payload = [
             'business_unit_id' => $rowUnitId,
-            'owner_id' => $owner->id,
+            'owner_id' => $ownerId,
             'first_name' => $first,
             'last_name' => $last,
             'email' => $email,

@@ -35,6 +35,7 @@
                         </label>
                         @error('forms.'.$unit->id.'.access_token') <p class="text-xs text-red-600">{{ $message }}</p> @enderror
                         <label class="text-sm">Default owner
+                            <span class="mt-1 block text-xs font-normal text-slate-500">New Meta leads rotate among Sales Executives in this unit. This owner is used only if none are available.</span>
                             <select wire:model="forms.{{ $unit->id }}.default_owner_id" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
                                 <option value="">Select</option>
                                 @foreach ($owners->where('business_unit_id', $unit->id) as $owner)

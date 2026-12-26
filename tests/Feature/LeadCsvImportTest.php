@@ -140,6 +140,99 @@ it('shows the import page to someone who can create leads', function () {
         ->assertSee('Download sample CSV');
 });
 
+it('rotates csv creates among Sales Executives in the row unit', function () {
+    $admin = csvUser(Roles::ADMIN, $this->pangea->id);
+    $execA = csvUser(Roles::SALES_EXECUTIVE, $this->pangea->id);
+    $execB = csvUser(Roles::SALES_EXECUTIVE, $this->pangea->id);
+
+    $result = app(LeadCsvImporter::class)->import($admin, csvFile(<<<'CSV'
+name,campaign_name,email,mobile,created_date,source,city,description
+Csv One,Campaign,csv-one@example.com,9000000001,2026-11-27,Website,Ahmedabad,First
+Csv Two,Campaign,csv-two@example.com,9000000002,2026-11-27,Website,Ahmedabad,Second
+CSV
+    ), $this->pangea->id, $admin->id);
+
+    expect($result['created'])->toBe(2);
+
+    $one = Lead::withoutGlobalScopes()->where('email', 'csv-one@example.com')->first();
+    $two = Lead::withoutGlobalScopes()->where('email', 'csv-two@example.com')->first();
+
+    expect($one->owner_id)->toBe($execA->id)
+        ->and($two->owner_id)->toBe($execB->id)
+        ->and($one->owner_id)->not->toBe($admin->id);
+});
+
+it('keeps the existing owner when a csv row updates a lead', function () {
+    $admin = csvUser(Roles::ADMIN, $this->pangea->id);
+    $execA = csvUser(Roles::SALES_EXECUTIVE, $this->pangea->id);
+    csvUser(Roles::SALES_EXECUTIVE, $this->pangea->id);
+
+    app(LeadCsvImporter::class)->import($admin, csvFile(<<<'CSV'
+id	created_time	campaign_name	platform	email	full_name	phone_number
+l:keep	2026-11-27T23:43:13+05:30	south ex location campaign	ig	keep-owner@example.com	Keep Owner	p:+919900000010
+CSV
+    ), $this->pangea->id);
+
+    $lead = Lead::withoutGlobalScopes()->where('external_id', 'keep')->first();
+    expect($lead->owner_id)->toBe($execA->id);
+
+    app(LeadCsvImporter::class)->import($admin, csvFile(<<<'CSV'
+id	created_time	campaign_name	platform	email	full_name	phone_number
+l:keep	2026-11-27T23:43:13+05:30	updated campaign	ig	keep-owner@example.com	Keep Owner	p:+919900000010
+CSV
+    ), $this->pangea->id, $admin->id);
+
+    expect($lead->refresh()->owner_id)->toBe($execA->id)
+        ->and($lead->campaign_name)->toBe('updated campaign');
+});
+
+it('falls back to the csv owner when the unit has no Sales Executive', function () {
+    $admin = csvUser(Roles::ADMIN, $this->pangea->id);
+
+    $result = app(LeadCsvImporter::class)->import($admin, csvFile(<<<'CSV'
+name,campaign_name,email,mobile,created_date,source,city,description
+Fallback Lead,Campaign,csv-fallback@example.com,9000000099,2026-11-27,Website,Ahmedabad,Fallback
+CSV
+    ), $this->pangea->id, $admin->id);
+
+    expect($result['created'])->toBe(1)
+        ->and(Lead::withoutGlobalScopes()->where('email', 'csv-fallback@example.com')->value('owner_id'))->toBe($admin->id);
+});
+
+it('assigns csv imports to the Sales Executive who is importing', function () {
+    $exec = csvUser(Roles::SALES_EXECUTIVE, $this->pangea->id);
+    csvUser(Roles::SALES_EXECUTIVE, $this->pangea->id);
+
+    $result = app(LeadCsvImporter::class)->import($exec, csvFile(<<<'CSV'
+name,campaign_name,email,mobile,created_date,source,city,description
+Self Lead,Campaign,csv-self@example.com,9000000077,2026-11-27,Website,Ahmedabad,Self
+CSV
+    ), $this->pangea->id);
+
+    expect($result['created'])->toBe(1)
+        ->and(Lead::withoutGlobalScopes()->where('email', 'csv-self@example.com')->value('owner_id'))->toBe($exec->id);
+});
+
+it('accepts the csv upload from the import form without a fallback owner', function () {
+    $admin = csvUser(Roles::ADMIN, $this->pangea->id);
+    $exec = csvUser(Roles::SALES_EXECUTIVE, $this->pangea->id);
+    $file = UploadedFile::fake()->createWithContent('leads.csv', <<<'CSV'
+name,campaign_name,email,mobile,created_date,source,city,description
+Form Rr,Campaign,form-rr@example.com,9000000066,2026-11-27,Website,Ahmedabad,Round robin
+CSV
+    );
+
+    Livewire::actingAs($admin)
+        ->test(Import::class)
+        ->set('file', $file)
+        ->set('ownerId', '')
+        ->call('save')
+        ->assertHasNoErrors()
+        ->assertSet('result.created', 1);
+
+    expect(Lead::query()->where('email', 'form-rr@example.com')->value('owner_id'))->toBe($exec->id);
+});
+
 it('accepts the csv upload from the import form', function () {
     $admin = csvUser(Roles::ADMIN, $this->pangea->id);
     $file = UploadedFile::fake()->createWithContent('leads.csv', <<<'CSV'
