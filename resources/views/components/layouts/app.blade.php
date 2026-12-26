@@ -42,6 +42,12 @@
         .sp-combobox-options button.is-active, .sp-combobox-options button:hover { background: #f0fdfa; }
         .sp-combobox-options button.is-current { font-weight: 600; color: #134e4a; }
         .sp-combobox-empty { padding: 8px 12px; color: #64748b; font-size: 14px; }
+        .user-avatar { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; overflow: hidden; border-radius: 9999px; background: #e2e8f0; color: #64748b; }
+        .user-avatar--md { width: 32px; height: 32px; }
+        .user-avatar--lg { width: 40px; height: 40px; }
+        .user-avatar img { display: block; width: 100%; height: 100%; max-width: 100%; max-height: 100%; object-fit: cover; }
+        .user-avatar svg { width: 18px; height: 18px; }
+        .user-avatar--lg svg { width: 22px; height: 22px; }
     </style>
     @livewireStyles
 </head>
