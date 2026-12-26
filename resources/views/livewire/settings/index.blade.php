@@ -3,13 +3,38 @@
     <div class="mt-4 flex gap-2 border-b border-slate-200">
         @can('settings.manage')
             <button type="button" wire:click="$set('tab', 'catalog')" class="border-b-2 px-3 py-2 text-sm font-medium {{ $tab === 'catalog' ? 'border-teal-700 text-teal-800' : 'border-transparent text-slate-500' }}">Catalog</button>
+            <button type="button" wire:click="$set('tab', 'assignment')" class="border-b-2 px-3 py-2 text-sm font-medium {{ $tab === 'assignment' ? 'border-teal-700 text-teal-800' : 'border-transparent text-slate-500' }}">Lead assignment</button>
         @endcan
         @can('settings.mail')
             <button type="button" wire:click="$set('tab', 'email')" class="border-b-2 px-3 py-2 text-sm font-medium {{ $tab === 'email' ? 'border-teal-700 text-teal-800' : 'border-transparent text-slate-500' }}">Email</button>
         @endcan
     </div>
 
-    @if ($tab === 'email')
+    @if ($tab === 'assignment')
+        <section class="mt-4 max-w-2xl rounded-2xl bg-white p-5 shadow-sm">
+            <h2 class="font-semibold">Lead assignment</h2>
+            <p class="mt-1 text-sm text-slate-500">Applies to new Meta and CSV leads only. Leads created from New lead keep the owner chosen on that form. When round-robin is off, Meta uses the default owner and CSV requires an owner.</p>
+            <form wire:submit="saveLeadAssignment" class="mt-4 space-y-3">
+                @forelse ($assignmentUnits as $unit)
+                    <label class="flex items-start gap-3 rounded-lg border border-slate-200 px-3 py-3 text-sm">
+                        <input type="checkbox" wire:model="roundRobin.{{ $unit->id }}" class="mt-1">
+                        <span>
+                            <span class="font-medium text-slate-800">{{ $unit->name }}</span>
+                            <span class="block text-xs font-normal text-slate-500">Round-robin among Sales Executives in {{ $unit->code }}</span>
+                        </span>
+                    </label>
+                @empty
+                    <p class="text-sm text-slate-500">No business units yet.</p>
+                @endforelse
+                @if ($assignmentUnits->isNotEmpty())
+                    <button class="rounded-lg bg-teal-700 px-4 py-2 text-sm font-semibold text-white">Save</button>
+                @endif
+            </form>
+            @if ($assignmentResult)
+                <p class="mt-3 text-sm text-teal-800">{{ $assignmentResult }}</p>
+            @endif
+        </section>
+    @elseif ($tab === 'email')
         <section class="mt-4 max-w-2xl rounded-2xl bg-white p-5 shadow-sm">
             <h2 class="font-semibold">Brevo SMTP</h2>
             <p class="mt-1 text-sm text-slate-500">Used for login and password-reset emails. The SMTP key is stored encrypted. Leave it blank to keep the saved value. The from address must be a sender verified in Brevo.</p>

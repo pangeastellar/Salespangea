@@ -141,6 +141,7 @@ it('shows the import page to someone who can create leads', function () {
 });
 
 it('rotates csv creates among Sales Executives in the row unit', function () {
+    enableCsvLeadRoundRobin($this->pangea);
     $admin = csvUser(Roles::ADMIN, $this->pangea->id);
     $execA = csvUser(Roles::SALES_EXECUTIVE, $this->pangea->id);
     $execB = csvUser(Roles::SALES_EXECUTIVE, $this->pangea->id);
@@ -163,6 +164,7 @@ CSV
 });
 
 it('keeps the existing owner when a csv row updates a lead', function () {
+    enableCsvLeadRoundRobin($this->pangea);
     $admin = csvUser(Roles::ADMIN, $this->pangea->id);
     $execA = csvUser(Roles::SALES_EXECUTIVE, $this->pangea->id);
     csvUser(Roles::SALES_EXECUTIVE, $this->pangea->id);
@@ -214,6 +216,7 @@ CSV
 });
 
 it('accepts the csv upload from the import form without a fallback owner', function () {
+    enableCsvLeadRoundRobin($this->pangea);
     $admin = csvUser(Roles::ADMIN, $this->pangea->id);
     $exec = csvUser(Roles::SALES_EXECUTIVE, $this->pangea->id);
     $file = UploadedFile::fake()->createWithContent('leads.csv', <<<'CSV'
@@ -233,6 +236,39 @@ CSV
     expect(Lead::query()->where('email', 'form-rr@example.com')->value('owner_id'))->toBe($exec->id);
 });
 
+it('assigns csv creates to the chosen owner when round-robin is off', function () {
+    $admin = csvUser(Roles::ADMIN, $this->pangea->id);
+    csvUser(Roles::SALES_EXECUTIVE, $this->pangea->id);
+    csvUser(Roles::SALES_EXECUTIVE, $this->pangea->id);
+
+    $result = app(LeadCsvImporter::class)->import($admin, csvFile(<<<'CSV'
+name,campaign_name,email,mobile,created_date,source,city,description
+Manual One,Campaign,csv-manual-one@example.com,9000000301,2026-11-27,Website,Ahmedabad,First
+Manual Two,Campaign,csv-manual-two@example.com,9000000302,2026-11-27,Website,Ahmedabad,Second
+CSV
+    ), $this->pangea->id, $admin->id);
+
+    expect($result['created'])->toBe(2)
+        ->and(Lead::withoutGlobalScopes()->where('email', 'csv-manual-one@example.com')->value('owner_id'))->toBe($admin->id)
+        ->and(Lead::withoutGlobalScopes()->where('email', 'csv-manual-two@example.com')->value('owner_id'))->toBe($admin->id);
+});
+
+it('requires an owner on the import form when round-robin is off', function () {
+    $admin = csvUser(Roles::ADMIN, $this->pangea->id);
+    $file = UploadedFile::fake()->createWithContent('leads.csv', <<<'CSV'
+name,campaign_name,email,mobile,created_date,source,city,description
+Need Owner,Campaign,need-owner@example.com,9000000401,2026-11-27,Website,Ahmedabad,Owner required
+CSV
+    );
+
+    Livewire::actingAs($admin)
+        ->test(Import::class)
+        ->set('file', $file)
+        ->set('ownerId', '')
+        ->call('save')
+        ->assertHasErrors(['ownerId']);
+});
+
 it('accepts the csv upload from the import form', function () {
     $admin = csvUser(Roles::ADMIN, $this->pangea->id);
     $file = UploadedFile::fake()->createWithContent('leads.csv', <<<'CSV'
@@ -250,6 +286,11 @@ CSV
 
     expect(Lead::query()->where('email', 'form@example.com')->exists())->toBeTrue();
 });
+
+function enableCsvLeadRoundRobin(BusinessUnit $unit): void
+{
+    $unit->forceFill(['lead_round_robin_enabled' => true])->save();
+}
 
 function csvUser(string $role, ?int $unitId = null): User
 {

@@ -30,7 +30,15 @@
         @endif
         <label class="block text-sm">
             <span class="font-medium text-slate-700">Owner</span>
-            <span class="mt-1 block text-xs font-normal text-slate-500">New rows rotate among Sales Executives in the business unit. Choose an owner only if none are available@if ($lockedOwner), or you are importing your own leads@endif.</span>
+            <span class="mt-1 block text-xs font-normal text-slate-500">
+                @if ($lockedOwner)
+                    These leads are assigned to you.
+                @elseif ($roundRobinEnabled)
+                    New rows rotate among Sales Executives in this unit. Choose an owner only if none are available.
+                @else
+                    Choose an owner. Round-robin is off for this business unit (Settings → Lead assignment).
+                @endif
+            </span>
             <select wire:model="ownerId" @disabled($lockedOwner) class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2">
                 <option value="">Select</option>
                 @foreach ($owners as $owner)

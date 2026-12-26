@@ -18,6 +18,10 @@ class LeadRoundRobinService
                 throw new RuntimeException('Business unit was not found.');
             }
 
+            if (! $unit->assignsLeadsRoundRobin()) {
+                return $this->fallbackOwnerId($fallbackOwnerId);
+            }
+
             $execIds = User::query()
                 ->role(Roles::SALES_EXECUTIVE)
                 ->where('is_active', true)

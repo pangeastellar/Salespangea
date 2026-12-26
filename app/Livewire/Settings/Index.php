@@ -3,6 +3,7 @@
 namespace App\Livewire\Settings;
 
 use App\Mail\SmtpTestMail;
+use App\Models\BusinessUnit;
 use App\Models\CustomFieldDefinition;
 use App\Models\Lead;
 use App\Models\LeadSource;
@@ -42,6 +43,11 @@ class Index extends Component
 
     public ?string $mailResult = null;
 
+    /** @var array<string, bool> */
+    public array $roundRobin = [];
+
+    public ?string $assignmentResult = null;
+
     public function mount(): void
     {
         $actor = auth()->user();
@@ -52,6 +58,21 @@ class Index extends Component
         }
 
         $this->fillMailForm();
+        $this->fillRoundRobin();
+    }
+
+    public function saveLeadAssignment(): void
+    {
+        abort_unless(auth()->user()->can('settings.manage'), 403);
+
+        foreach (BusinessUnit::query()->orderBy('name')->get() as $unit) {
+            $unit->update([
+                'lead_round_robin_enabled' => (bool) ($this->roundRobin[(string) $unit->id] ?? $this->roundRobin[$unit->id] ?? false),
+            ]);
+        }
+
+        $this->fillRoundRobin();
+        $this->assignmentResult = 'Lead assignment settings saved.';
     }
 
     public function saveMail(MailSettingService $mailSettings): void
@@ -131,6 +152,15 @@ class Index extends Component
             'from_name' => $setting->from_name ?: 'SalesPangea',
         ];
         $this->mailHasPassword = filled($setting->password);
+    }
+
+    private function fillRoundRobin(): void
+    {
+        $this->roundRobin = BusinessUnit::query()
+            ->orderBy('name')
+            ->get()
+            ->mapWithKeys(fn (BusinessUnit $unit) => [(string) $unit->id => $unit->assignsLeadsRoundRobin()])
+            ->all();
     }
 
     public function addLeadStage(): void
@@ -249,6 +279,7 @@ class Index extends Component
             'opportunityStages' => OpportunityStage::query()->orderBy('sort_order')->get(),
             'sources' => LeadSource::query()->orderBy('sort_order')->get(),
             'fields' => CustomFieldDefinition::query()->orderBy('module')->orderBy('sort_order')->get(),
+            'assignmentUnits' => BusinessUnit::query()->orderBy('name')->get(),
         ])->layout('components.layouts.app');
     }
 }

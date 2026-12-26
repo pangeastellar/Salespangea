@@ -46,7 +46,7 @@ class Import extends Component
         $this->validate([
             'file' => 'required|file|max:10240',
             'businessUnitId' => 'required|integer|exists:business_units,id',
-            'ownerId' => $actor->seesOnlyOwnedRecords()
+            'ownerId' => $this->requiresOwner($actor)
                 ? 'required|integer|exists:users,id'
                 : 'nullable|integer|exists:users,id',
         ]);
@@ -86,6 +86,8 @@ class Import extends Component
         $actor = auth()->user();
         $unitId = $this->businessUnitId !== '' ? (int) $this->businessUnitId : null;
 
+        $unit = $unitId ? BusinessUnit::query()->find($unitId) : null;
+
         return view('livewire.leads.import', [
             'units' => $actor->canAccessAllUnits()
                 ? BusinessUnit::query()->where('is_active', true)->orderBy('name')->get()
@@ -95,6 +97,20 @@ class Import extends Component
                 ->orderBy('name')
                 ->get(),
             'lockedOwner' => $actor->seesOnlyOwnedRecords(),
+            'roundRobinEnabled' => $unit?->assignsLeadsRoundRobin() ?? false,
         ])->layout('components.layouts.app', ['title' => 'Import leads']);
+    }
+
+    private function requiresOwner(User $actor): bool
+    {
+        if ($actor->seesOnlyOwnedRecords()) {
+            return true;
+        }
+
+        $unit = $this->businessUnitId !== ''
+            ? BusinessUnit::query()->find($this->businessUnitId)
+            : null;
+
+        return ! $unit?->assignsLeadsRoundRobin();
     }
 }

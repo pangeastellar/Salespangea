@@ -293,6 +293,8 @@ it('answers the webhook challenge only for a stored verify token', function () {
 });
 
 it('rotates new Meta leads among active Sales Executives in the same unit', function () {
+    enableLeadRoundRobin($this->pfl);
+    enableLeadRoundRobin($this->pangea);
     $pflA = crmUser(Roles::SALES_EXECUTIVE, $this->pfl->id);
     $inactive = crmUser(Roles::SALES_EXECUTIVE, $this->pfl->id);
     $inactive->update(['is_active' => false]);
@@ -344,6 +346,7 @@ it('rotates new Meta leads among active Sales Executives in the same unit', func
 });
 
 it('does not reassign the owner when a Meta enquiry repeats', function () {
+    enableLeadRoundRobin($this->pfl);
     $firstOwner = crmUser(Roles::SALES_EXECUTIVE, $this->pfl->id);
     $secondOwner = crmUser(Roles::SALES_EXECUTIVE, $this->pfl->id);
     $connection = metaConnection($this->pfl->id, $firstOwner->id);
@@ -376,6 +379,67 @@ it('does not reassign the owner when a Meta enquiry repeats', function () {
         ->and(Lead::withoutGlobalScopes()->where('external_id', 'lg-next-new')->value('owner_id'))->toBe($secondOwner->id);
 });
 
+it('assigns new Meta leads to the default owner when round-robin is off', function () {
+    $default = crmUser(Roles::SALES_MANAGER, $this->pfl->id);
+    $execA = crmUser(Roles::SALES_EXECUTIVE, $this->pfl->id);
+    crmUser(Roles::SALES_EXECUTIVE, $this->pfl->id);
+    $connection = metaConnection($this->pfl->id, $default->id);
+
+    fakeMeta([
+        'act_100/campaigns' => ['body' => ['data' => [
+            ['id' => 'camp-manual', 'name' => 'PFL Manual', 'effective_status' => 'ACTIVE'],
+        ]]],
+        'camp-manual/ads' => ['body' => ['data' => [[
+            'id' => 'ad-manual',
+            'name' => 'Ad',
+            'adset' => ['id' => 'set-manual', 'name' => 'PFL Facebook Leads'],
+        ]]]],
+        'ad-manual/leads' => ['body' => ['data' => [
+            roundRobinGraphLead('lg-manual-1', 'One Manual', 'one.manual@example.com', '9845000101'),
+            roundRobinGraphLead('lg-manual-2', 'Two Manual', 'two.manual@example.com', '9845000102'),
+            roundRobinGraphLead('lg-manual-3', 'Three Manual', 'three.manual@example.com', '9845000103'),
+        ]]],
+    ]);
+
+    app(MetaLeadImporter::class)->sync($connection);
+
+    expect(Lead::withoutGlobalScopes()->where('external_id', 'lg-manual-1')->value('owner_id'))->toBe($default->id)
+        ->and(Lead::withoutGlobalScopes()->where('external_id', 'lg-manual-2')->value('owner_id'))->toBe($default->id)
+        ->and(Lead::withoutGlobalScopes()->where('external_id', 'lg-manual-3')->value('owner_id'))->toBe($default->id)
+        ->and(Lead::withoutGlobalScopes()->where('owner_id', $execA->id)->exists())->toBeFalse();
+});
+
+it('does not rotate Pangea Meta leads when that unit has round-robin off', function () {
+    $default = crmUser(Roles::SALES_MANAGER, $this->pangea->id);
+    crmUser(Roles::SALES_EXECUTIVE, $this->pangea->id);
+    crmUser(Roles::SALES_EXECUTIVE, $this->pangea->id);
+    $connection = metaConnection($this->pangea->id, $default->id, [
+        'page_id' => 'page-pangea',
+        'ad_account_id' => 'act_200',
+    ]);
+
+    fakeMeta([
+        'act_200/campaigns' => ['body' => ['data' => [
+            ['id' => 'camp-pangea-off', 'name' => 'Pangea Off', 'effective_status' => 'ACTIVE'],
+        ]]],
+        'camp-pangea-off/ads' => ['body' => ['data' => [[
+            'id' => 'ad-pangea-off',
+            'name' => 'Ad',
+            'adset' => ['id' => 'set-pangea-off', 'name' => 'Pangea Facebook Leads'],
+        ]]]],
+        'ad-pangea-off/leads' => ['body' => ['data' => [
+            roundRobinGraphLead('lg-pangea-off-1', 'One Off', 'one.off@example.com', '9845000201'),
+            roundRobinGraphLead('lg-pangea-off-2', 'Two Off', 'two.off@example.com', '9845000202'),
+        ]]],
+        'page-pangea' => ['body' => ['id' => 'page-pangea', 'name' => 'Pangea Page', 'access_token' => 'page-token-abc']],
+    ]);
+
+    app(MetaLeadImporter::class)->sync($connection);
+
+    expect(Lead::withoutGlobalScopes()->where('external_id', 'lg-pangea-off-1')->value('owner_id'))->toBe($default->id)
+        ->and(Lead::withoutGlobalScopes()->where('external_id', 'lg-pangea-off-2')->value('owner_id'))->toBe($default->id);
+});
+
 it('falls back to the Meta default owner when the unit has no Sales Executive', function () {
     $manager = crmUser(Roles::SALES_MANAGER, $this->pfl->id);
     $connection = metaConnection($this->pfl->id, $manager->id);
@@ -398,6 +462,11 @@ it('falls back to the Meta default owner when the unit has no Sales Executive', 
 
     expect(Lead::withoutGlobalScopes()->where('external_id', 'lg-fallback')->value('owner_id'))->toBe($manager->id);
 });
+
+function enableLeadRoundRobin(BusinessUnit $unit): void
+{
+    $unit->forceFill(['lead_round_robin_enabled' => true])->save();
+}
 
 function roundRobinGraphLead(string $id, string $name, string $email, string $phone): array
 {

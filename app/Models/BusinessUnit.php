@@ -7,12 +7,20 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['name', 'code', 'is_active', 'lead_round_robin_user_id'])]
+#[Fillable(['name', 'code', 'is_active', 'lead_round_robin_user_id', 'lead_round_robin_enabled'])]
 class BusinessUnit extends Model
 {
     protected function casts(): array
     {
-        return ['is_active' => 'boolean'];
+        return [
+            'is_active' => 'boolean',
+            'lead_round_robin_enabled' => 'boolean',
+        ];
+    }
+
+    public function assignsLeadsRoundRobin(): bool
+    {
+        return (bool) $this->lead_round_robin_enabled;
     }
 
     public function users(): HasMany
